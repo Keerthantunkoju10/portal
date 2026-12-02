@@ -7,19 +7,19 @@
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <!-- LOGIN VIEW -->
+  <!-- LOGIN VIEW (Zero hardcoded credentials) -->
   <section id="loginView" class="login-screen">
     <div class="login-card">
       <div class="login-header">
         <div class="brand-badge">QC</div>
         <h1>DTR Task &amp; QC Portal</h1>
-        <p>Sign in as a Team Leader or QC Employee</p>
+        <p>Sign in with your assigned Team Leader or QC Employee credentials</p>
       </div>
 
       <form id="loginForm" class="login-form">
         <div class="form-group">
           <label for="loginUsername">Username</label>
-          <input type="text" id="loginUsername" required placeholder="e.g. leader1 or emp1" autocomplete="username" />
+          <input type="text" id="loginUsername" required placeholder="Enter username" autocomplete="username" />
         </div>
         <div class="form-group">
           <label for="loginPassword">Password</label>
@@ -28,21 +28,6 @@
         <div id="loginError" class="alert-error hidden"></div>
         <button type="submit" class="btn btn-primary btn-block">Sign In</button>
       </form>
-
-      <div class="demo-box">
-        <div class="demo-title">Demo Accounts (Click to Fill)</div>
-        <div class="demo-buttons">
-          <button type="button" class="btn btn-outline btn-sm js-demo-fill" data-user="leader1" data-pass="Leader@123">
-            Team Leader (leader1)
-          </button>
-          <button type="button" class="btn btn-outline btn-sm js-demo-fill" data-user="emp1" data-pass="Employee@123">
-            QC Employee (emp1)
-          </button>
-          <button type="button" class="btn btn-outline btn-sm js-demo-fill" data-user="emp2" data-pass="Employee@123">
-            QC Employee (emp2)
-          </button>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -79,6 +64,7 @@
           </div>
         </div>
         <div class="topbar-right">
+          <button type="button" id="manageEmployeesBtn" class="btn btn-outline leader-only">Manage Employees</button>
           <button type="button" id="addTaskBtn" class="btn btn-primary leader-only">+ Assign New Task</button>
           <div class="user-pill">
             <span id="userFullName">User</span>
@@ -262,6 +248,73 @@
           <button type="submit" class="btn btn-primary">Save Task</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Team Leader Manage / Create Employees -->
+  <div id="employeesModal" class="modal hidden">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>Manage Team &amp; QC Employees</h3>
+        <button type="button" class="close-btn js-close-modal" data-modal="employeesModal">&times;</button>
+      </div>
+      <form id="createEmployeeForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="empIdInput">Employee ID *</label>
+            <input type="text" id="empIdInput" required placeholder="e.g. EMP-201" />
+          </div>
+          <div class="form-group">
+            <label for="empFullNameInput">Full Name *</label>
+            <input type="text" id="empFullNameInput" required placeholder="Full Name" />
+          </div>
+          <div class="form-group">
+            <label for="empUsernameInput">Username *</label>
+            <input type="text" id="empUsernameInput" required placeholder="Login username" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="empPasswordInput">Password (min 8 chars) *</label>
+            <input type="password" id="empPasswordInput" required minlength="8" placeholder="Set initial password" autocomplete="new-password" />
+          </div>
+          <div class="form-group">
+            <label for="empRoleInput">Role *</label>
+            <select id="empRoleInput" required>
+              <option value="qc_employee">QC Employee</option>
+              <option value="team_leader">Team Leader</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="empSectionInput">Section</label>
+            <select id="empSectionInput">
+              <option value="North Feeder Zone">North Feeder Zone</option>
+              <option value="South Industrial Zone">South Industrial Zone</option>
+              <option value="East Urban Circle">East Urban Circle</option>
+              <option value="West Rural Sub-Division">West Rural Sub-Division</option>
+            </select>
+          </div>
+        </div>
+        <div id="empFormError" class="alert-error hidden"></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:0.75rem;">
+          <button type="submit" class="btn btn-primary btn-sm">Create Account</button>
+        </div>
+      </form>
+
+      <div class="table-wrap" style="margin-top:1rem;">
+        <table>
+          <thead>
+            <tr>
+              <th>Employee ID</th>
+              <th>Name</th>
+              <th>Username</th>
+              <th>Role</th>
+              <th>Section</th>
+              <th>Status</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="employeesTableBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 

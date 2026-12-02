@@ -1,23 +1,39 @@
 const fs = require('fs');
 const path = require('path');
-const initSqlJs = require('sql.js');
 const bcrypt = require('bcryptjs');
 
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'portal.db');
-let db = null;
 
-function persistDatabase() {
-  if (!db) return;
+let pgPool = null;
+let sqliteDb = null;
+let initialized = false;
+let initPromise = null;
+
+function isPostgres() {
+  return Boolean(process.env.DATABASE_URL && process.env.DATABASE_URL.trim());
+}
+
+function toPgSql(sql) {
+  let index = 0;
+  return sql.replace(/\?/g, () => `$${++index}`);
+}
+
+function persistSqlite() {
+  if (!sqliteDb) return;
   const dir = path.dirname(DB_PATH);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
-  const binary = db.export();
-  fs.writeFileSync(DB_PATH, Buffer.from(binary));
+  fs.writeFileSync(DB_PATH, Buffer.from(sqliteDb.export()));
 }
 
-function queryAll(sql, params = []) {
-  const stmt = db.prepare(sql);
+async function queryAll(sql, params = []) {
+  await initDatabase();
+  if (isPostgres()) {
+    const res = await pgPool.query(toPgSql(sql), params);
+    return res.rows;
+  }
+  const stmt = sqliteDb.prepare(sql);
   stmt.bind(params);
   const rows = [];
   while (stmt.step()) {
@@ -27,33 +43,89 @@ function queryAll(sql, params = []) {
   return rows;
 }
 
-function queryOne(sql, params = []) {
-  const rows = queryAll(sql, params);
+async function queryOne(sql, params = []) {
+  const rows = await queryAll(sql, params);
   return rows.length > 0 ? rows[0] : null;
 }
 
-function execute(sql, params = [], autoSave = true) {
-  db.run(sql, params);
-  const res = db.exec('SELECT last_insert_rowid() AS id');
+async function execute(sql, params = [], autoSave = true) {
+  await initDatabase();
+  if (isPostgres()) {
+    const trimmed = sql.trim();
+    const isInsert = /^INSERT\s+INTO/i.test(trimmed);
+    const hasReturning = /\bRETURNING\b/i.test(trimmed);
+    const finalSql = isInsert && !hasReturning ? `${trimmed} RETURNING id` : trimmed;
+    const res = await pgPool.query(toPgSql(finalSql), params);
+    if (isInsert && res.rows && res.rows[0]) {
+      return res.rows[0].id;
+    }
+    return null;
+  }
+
+  sqliteDb.run(sql, params);
+  const res = sqliteDb.exec('SELECT last_insert_rowid() AS id');
   const lastId = res.length > 0 && res[0].values.length > 0 ? res[0].values[0][0] : null;
   if (autoSave) {
-    persistDatabase();
+    persistSqlite();
   }
   return lastId;
 }
 
-async function initDatabase() {
-  const SQL = await initSqlJs();
-  if (fs.existsSync(DB_PATH)) {
-    const fileBuffer = fs.readFileSync(DB_PATH);
-    db = new SQL.Database(fileBuffer);
-  } else {
-    db = new SQL.Database();
+async function createSchema() {
+  if (isPostgres()) {
+    await pgPool.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        employee_id TEXT UNIQUE NOT NULL,
+        username TEXT UNIQUE NOT NULL,
+        full_name TEXT NOT NULL,
+        password_hash TEXT NOT NULL,
+        role TEXT NOT NULL CHECK(role IN ('team_leader', 'qc_employee')),
+        section TEXT DEFAULT '',
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS tasks (
+        id SERIAL PRIMARY KEY,
+        section TEXT NOT NULL,
+        dtr_name TEXT NOT NULL,
+        dtr_code TEXT UNIQUE NOT NULL,
+        allotted_date TEXT NOT NULL,
+        finished_date TEXT DEFAULT '',
+        work TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Assigned',
+        poles_dashboard INTEGER NOT NULL DEFAULT 0,
+        poles_final INTEGER NOT NULL DEFAULT 0,
+        reason TEXT DEFAULT '',
+        rejection_reason TEXT DEFAULT '',
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS task_assignments (
+        id SERIAL PRIMARY KEY,
+        task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        assigned_at TIMESTAMPTZ DEFAULT NOW(),
+        UNIQUE(task_id, user_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS task_logs (
+        id SERIAL PRIMARY KEY,
+        task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        action TEXT NOT NULL,
+        details TEXT NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `);
+    return;
   }
 
-  db.run('PRAGMA foreign_keys = ON;');
-
-  db.run(`
+  sqliteDb.run('PRAGMA foreign_keys = ON;');
+  sqliteDb.run(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       employee_id TEXT UNIQUE NOT NULL,
@@ -62,6 +134,7 @@ async function initDatabase() {
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL CHECK(role IN ('team_leader', 'qc_employee')),
       section TEXT DEFAULT '',
+      is_active INTEGER NOT NULL DEFAULT 1,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -105,154 +178,105 @@ async function initDatabase() {
       FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
     );
   `);
-
-  seedSampleData();
-  persistDatabase();
-  return db;
 }
 
-function seedSampleData() {
-  const existingUsers = queryOne('SELECT COUNT(*) AS cnt FROM users');
-  if (existingUsers && existingUsers.cnt > 0) return;
+async function rawQueryOne(sql, params = []) {
+  if (isPostgres()) {
+    const res = await pgPool.query(toPgSql(sql), params);
+    return res.rows[0] || null;
+  }
+  const stmt = sqliteDb.prepare(sql);
+  stmt.bind(params);
+  const row = stmt.step() ? stmt.getAsObject() : null;
+  stmt.free();
+  return row;
+}
 
-  const leaderPass = bcrypt.hashSync('Leader@123', 10);
-  const empPass = bcrypt.hashSync('Employee@123', 10);
-
-  const tl1Id = execute(
-    `INSERT INTO users (employee_id, username, full_name, password_hash, role, section)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    ['EMP-101', 'leader1', 'Arun Sharma', leaderPass, 'team_leader', 'North Feeder Zone'],
-    false
-  );
-  const tl2Id = execute(
-    `INSERT INTO users (employee_id, username, full_name, password_hash, role, section)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    ['EMP-102', 'leader2', 'Priya Nair', leaderPass, 'team_leader', 'South Industrial Zone'],
-    false
-  );
-
-  const emp1Id = execute(
-    `INSERT INTO users (employee_id, username, full_name, password_hash, role, section)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    ['EMP-201', 'emp1', 'Rahul Verma', empPass, 'qc_employee', 'North Feeder Zone'],
-    false
-  );
-  const emp2Id = execute(
-    `INSERT INTO users (employee_id, username, full_name, password_hash, role, section)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    ['EMP-202', 'emp2', 'Sneha Patel', empPass, 'qc_employee', 'South Industrial Zone'],
-    false
-  );
-  const emp3Id = execute(
-    `INSERT INTO users (employee_id, username, full_name, password_hash, role, section)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    ['EMP-203', 'emp3', 'Vikram Rao', empPass, 'qc_employee', 'East Urban Circle'],
-    false
-  );
-
-  const today = new Date().toISOString().slice(0, 10);
-
-  const sampleTasks = [
-    {
-      section: 'North Feeder Zone',
-      dtr_name: 'Sector-4 Substation 250kVA',
-      dtr_code: 'DTR-N01-1001',
-      allotted_date: today,
-      finished_date: today,
-      work: 'Complete LT pole tagging, GPS validation, and transformer load check.',
-      status: 'Completed',
-      poles_dashboard: 42,
-      poles_final: 42,
-      reason: '',
-      rejection_reason: '',
-      created_by: tl1Id,
-      assignees: [emp1Id],
-    },
-    {
-      section: 'South Industrial Zone',
-      dtr_name: 'MIDC Phase-II 500kVA Unit',
-      dtr_code: 'DTR-S02-1002',
-      allotted_date: today,
-      finished_date: today,
-      work: 'Industrial feeder pole count verification and earthing check.',
-      status: 'Submitted for QC',
-      poles_dashboard: 60,
-      poles_final: 57,
-      reason: '3 poles dismantled during road expansion.',
-      rejection_reason: '',
-      created_by: tl2Id,
-      assignees: [emp2Id, emp3Id],
-    },
-    {
-      section: 'East Urban Circle',
-      dtr_name: 'Lakeview Colony 160kVA',
-      dtr_code: 'DTR-E03-1003',
-      allotted_date: today,
-      finished_date: '',
-      work: 'Pole-to-pole continuity and meter box sealing inspection.',
-      status: 'In Progress',
-      poles_dashboard: 32,
-      poles_final: 20,
-      reason: 'Lanes 1-4 verified; remaining lanes underway.',
-      rejection_reason: '',
-      created_by: tl1Id,
-      assignees: [emp3Id],
-    },
-    {
-      section: 'North Feeder Zone',
-      dtr_name: 'Civic Center 250kVA',
-      dtr_code: 'DTR-N01-1004',
-      allotted_date: today,
-      finished_date: '',
-      work: 'Full DTR QC inspection and pole count verification.',
-      status: 'Assigned',
-      poles_dashboard: 35,
-      poles_final: 0,
-      reason: '',
-      rejection_reason: '',
-      created_by: tl1Id,
-      assignees: [emp1Id],
-    },
-    {
-      section: 'South Industrial Zone',
-      dtr_name: 'Textile Park Feeder-B 400kVA',
-      dtr_code: 'DTR-S02-1005',
-      allotted_date: today,
-      finished_date: '',
-      work: 'Re-verify pole count along southern boundary wall.',
-      status: 'Rejected',
-      poles_dashboard: 48,
-      poles_final: 44,
-      reason: 'Missing photo proof for 4 boundary poles.',
-      rejection_reason: 'Please upload site photo proof for poles 45-48 before resubmitting.',
-      created_by: tl2Id,
-      assignees: [emp2Id],
-    },
-  ];
-
-  for (const t of sampleTasks) {
-    const taskId = execute(
-      `INSERT INTO tasks (section, dtr_name, dtr_code, allotted_date, finished_date, work, status, poles_dashboard, poles_final, reason, rejection_reason, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        t.section, t.dtr_name, t.dtr_code, t.allotted_date, t.finished_date,
-        t.work, t.status, t.poles_dashboard, t.poles_final, t.reason, t.rejection_reason, t.created_by,
-      ],
-      false
+async function rawInsertUser(empId, username, fullName, password, role, section) {
+  const existing = await rawQueryOne('SELECT id FROM users WHERE username = ?', [username]);
+  if (existing) return;
+  const hash = bcrypt.hashSync(password, 10);
+  if (isPostgres()) {
+    await pgPool.query(
+      `INSERT INTO users (employee_id, username, full_name, password_hash, role, section)
+       VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (username) DO NOTHING`,
+      [empId, username, fullName, hash, role, section || '']
     );
-    for (const uid of t.assignees) {
-      execute(
-        `INSERT INTO task_assignments (task_id, user_id) VALUES (?, ?)`,
-        [taskId, uid],
-        false
-      );
-    }
-    execute(
-      `INSERT INTO task_logs (task_id, actor_id, action, details) VALUES (?, ?, ?, ?)`,
-      [taskId, t.created_by, 'CREATED', `Seeded DTR task ${t.dtr_code} (${t.status}).`],
-      false
+  } else {
+    sqliteDb.run(
+      `INSERT INTO users (employee_id, username, full_name, password_hash, role, section)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [empId, username, fullName, hash, role, section || '']
     );
   }
+}
+
+async function bootstrapUsersFromEnv() {
+  // Credentials come strictly from runtime environment variables (never hardcoded in source)
+  const leaderUser = (process.env.BOOTSTRAP_LEADER_USERNAME || '').trim();
+  const leaderPass = process.env.BOOTSTRAP_LEADER_PASSWORD || '';
+  const leaderName = (process.env.BOOTSTRAP_LEADER_NAME || 'Team Leader').trim();
+  const leaderSection = (process.env.BOOTSTRAP_LEADER_SECTION || 'North Feeder Zone').trim();
+
+  if (leaderUser && leaderPass) {
+    await rawInsertUser('EMP-101', leaderUser, leaderName, leaderPass, 'team_leader', leaderSection);
+  }
+
+  const seedJson = (process.env.SEED_USERS_JSON || '').trim();
+  if (seedJson) {
+    try {
+      const list = JSON.parse(seedJson);
+      if (Array.isArray(list)) {
+        for (const u of list) {
+          if (u.username && u.password && u.role) {
+            await rawInsertUser(
+              u.employee_id || `EMP-${u.username.toUpperCase()}`,
+              String(u.username).trim(),
+              String(u.full_name || u.username).trim(),
+              String(u.password),
+              u.role,
+              u.section || ''
+            );
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Invalid SEED_USERS_JSON environment variable:', err.message);
+    }
+  }
+
+  if (!isPostgres()) {
+    persistSqlite();
+  }
+}
+
+async function initDatabase() {
+  if (initialized) return;
+  if (initPromise) return initPromise;
+
+  initPromise = (async () => {
+    if (isPostgres()) {
+      const { Pool } = require('pg');
+      pgPool = new Pool({
+        connectionString: process.env.DATABASE_URL,
+        ssl: process.env.PG_SSL_DISABLE === 'true' ? false : { rejectUnauthorized: false },
+      });
+    } else {
+      const initSqlJs = require('sql.js');
+      const SQL = await initSqlJs();
+      if (fs.existsSync(DB_PATH)) {
+        sqliteDb = new SQL.Database(fs.readFileSync(DB_PATH));
+      } else {
+        sqliteDb = new SQL.Database();
+      }
+    }
+
+    await createSchema();
+    await bootstrapUsersFromEnv();
+    initialized = true;
+  })();
+
+  return initPromise;
 }
 
 module.exports = {
@@ -260,5 +284,5 @@ module.exports = {
   queryAll,
   queryOne,
   execute,
-  persistDatabase,
+  isPostgres,
 };

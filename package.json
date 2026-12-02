@@ -1,15 +1,20 @@
 {
   "name": "dtr-qc-task-portal",
-  "version": "1.0.0",
-  "description": "Multi-user DTR Task Assignment & QC Management Dashboard (HTML, CSS, JS, server.js, SQLite database)",
+  "version": "1.1.0",
+  "description": "Multi-user DTR Task Assignment & QC Management Dashboard (Netlify Functions + PostgreSQL/SQLite + JWT)",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "create-user": "node scripts/create-user.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "express-session": "^1.18.1",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1",
+    "serverless-http": "^3.2.0",
     "sql.js": "^1.12.0"
   }
 }

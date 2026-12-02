@@ -66,7 +66,7 @@ function updatePoleBanner(dashInputId, finalInputId, bannerId) {
 async function initSession() {
   try {
     const { user } = await api('/api/me');
-    onAuthenticated(user);
+    await onAuthenticated(user);
   } catch {
     $('loginView').classList.remove('hidden');
     $('appShell').classList.add('hidden');
@@ -90,11 +90,15 @@ async function onAuthenticated(user) {
   });
 
   if (isLeader) {
-    const data = await api('/api/employees');
-    employeesList = data.employees || [];
-    renderEmployeeOptions();
+    await loadEmployees();
   }
   await refreshAll();
+}
+
+async function loadEmployees() {
+  const data = await api('/api/employees');
+  employeesList = data.employees || [];
+  renderEmployeeOptions();
 }
 
 function renderEmployeeOptions() {
@@ -104,6 +108,34 @@ function renderEmployeeOptions() {
       (e) =>
         `<option value="${e.id}">${escapeHtml(e.employee_id)} | ${escapeHtml(e.full_name)} (${escapeHtml(e.section)})</option>`
     )
+    .join('');
+}
+
+async function loadAllEmployeesTable() {
+  const { employees } = await api('/api/employees?all=1');
+  const tbody = $('employeesTableBody');
+  tbody.innerHTML = employees
+    .map((e) => {
+      const active = Boolean(e.is_active);
+      const isSelf = e.id === currentUser.id;
+      return `
+        <tr>
+          <td><strong>${escapeHtml(e.employee_id)}</strong></td>
+          <td>${escapeHtml(e.full_name)}</td>
+          <td><code>${escapeHtml(e.username)}</code></td>
+          <td>${e.role === 'team_leader' ? 'Team Leader' : 'QC Employee'}</td>
+          <td>${escapeHtml(e.section || '—')}</td>
+          <td><span class="status-badge ${active ? 'status-completed' : 'status-rejected'}">${active ? 'Active' : 'Inactive'}</span></td>
+          <td class="text-right">
+            ${
+              isSelf
+                ? '<span style="color:#64748b;font-size:0.78rem;">Current</span>'
+                : `<button type="button" class="btn btn-sm ${active ? 'btn-danger' : 'btn-success'} js-toggle-emp" data-id="${e.id}">${active ? 'Deactivate' : 'Activate'}</button>`
+            }
+          </td>
+        </tr>
+      `;
+    })
     .join('');
 }
 
@@ -196,16 +228,8 @@ function renderTasksTable() {
     .join('');
 }
 
-// Event Listeners
 document.addEventListener('DOMContentLoaded', () => {
   initSession();
-
-  document.querySelectorAll('.js-demo-fill').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      $('loginUsername').value = btn.dataset.user;
-      $('loginPassword').value = btn.dataset.pass;
-    });
-  });
 
   $('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -266,6 +290,46 @@ document.addEventListener('DOMContentLoaded', () => {
   $('progPolesDash').addEventListener('input', () => updatePoleBanner('progPolesDash', 'progPolesFinal', 'empPoleBanner'));
   $('progPolesFinal').addEventListener('input', () => updatePoleBanner('progPolesDash', 'progPolesFinal', 'empPoleBanner'));
 
+  // Open Manage Employees Modal
+  $('manageEmployeesBtn').addEventListener('click', async () => {
+    $('empFormError').classList.add('hidden');
+    $('createEmployeeForm').reset();
+    await loadAllEmployeesTable();
+    openModal('employeesModal');
+  });
+
+  $('createEmployeeForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('empFormError').classList.add('hidden');
+    try {
+      await api('/api/employees', {
+        method: 'POST',
+        body: JSON.stringify({
+          employee_id: $('empIdInput').value.trim(),
+          full_name: $('empFullNameInput').value.trim(),
+          username: $('empUsernameInput').value.trim(),
+          password: $('empPasswordInput').value,
+          role: $('empRoleInput').value,
+          section: $('empSectionInput').value,
+        }),
+      });
+      $('createEmployeeForm').reset();
+      showToast('Account created securely.');
+      await Promise.all([loadEmployees(), loadAllEmployeesTable()]);
+    } catch (err) {
+      $('empFormError').textContent = err.message;
+      $('empFormError').classList.remove('hidden');
+    }
+  });
+
+  $('employeesTableBody').addEventListener('click', async (e) => {
+    const btn = e.target.closest('.js-toggle-emp');
+    if (!btn) return;
+    await api(`/api/employees/${btn.dataset.id}/toggle`, { method: 'PATCH' });
+    showToast('Account status updated.');
+    await Promise.all([loadEmployees(), loadAllEmployeesTable()]);
+  });
+
   // Open New Task Modal
   $('addTaskBtn').addEventListener('click', () => {
     $('taskModalTitle').textContent = 'Assign New DTR Task';
@@ -279,7 +343,6 @@ document.addEventListener('DOMContentLoaded', () => {
     openModal('taskModal');
   });
 
-  // Save Task (Create / Edit)
   $('taskForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     $('taskFormError').classList.add('hidden');
@@ -315,7 +378,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Save QC Employee Progress
   $('progressForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     $('progressFormError').classList.add('hidden');
@@ -339,7 +401,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // QC Verify Decision toggle
   $('verifyDecision').addEventListener('change', () => {
     $('verifyRejectGroup').classList.toggle('hidden', $('verifyDecision').value !== 'REJECT');
   });
@@ -365,7 +426,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Table Row Actions
   $('tasksTableBody').addEventListener('click', async (e) => {
     const btn = e.target.closest('button');
     if (!btn) return;
