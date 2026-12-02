@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DTR Task Assignment & QC Portal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <section id="loginView" class="login-screen">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="brand-badge">QC</div>
+        <h1>DTR Task &amp; QC Portal</h1>
+        <p>Sign in as a Team Leader or QC Employee</p>
+      </div>
+
+      <form id="loginForm" class="login-form">
+        <div class="form-group">
+          <label for="loginUsername">Username</label>
+          <input type="text" id="loginUsername" required placeholder="e.g. leader1 or emp1" autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required placeholder="Enter password" autocomplete="current-password" />
+        </div>
+        <div id="loginError" class="alert-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+
+      <div class="demo-box">
+        <div class="demo-title">Demo Accounts (Click to Fill)</div>
+        <div class="demo-buttons">
+          <button type="button" class="btn btn-outline btn-sm js-demo-fill" data-user="leader1" data-pass="Leader@123">
+            Team Leader (leader1)
+          </button>
+          <button type="button" class="btn btn-outline btn-sm js-demo-fill" data-user="emp1" data-pass="Employee@123">
+            QC Employee (emp1)
+          </button>
+          <button type="button" class="btn btn-outline btn-sm js-demo-fill" data-user="emp2" data-pass="Employee@123">
+            QC Employee (emp2)
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD SHELL -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-badge small">QC</div>
+        <div class="brand-info">
+          <strong>DTR QC Portal</strong>
+          <span id="sidebarRoleLabel">Role</span>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-filter="all">Dashboard Overview</button>
+        <button type="button" class="nav-item" data-filter="Assigned">Assigned Tasks</button>
+        <button type="button" class="nav-item" data-filter="In Progress">In Progress</button>
+        <button type="button" class="nav-item leader-only" data-filter="Submitted for QC">QC Verification Queue</button>
+        <button type="button" class="nav-item" data-filter="Rejected">Rejected / Corrections</button>
+        <button type="button" class="nav-item" data-filter="Completed">Completed Tasks</button>
+      </nav>
+      <div class="sidebar-footer">
+        <button type="button" id="logoutBtn" class="btn btn-outline-light btn-block">Logout</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="sidebarToggle" class="icon-btn" aria-label="Toggle menu">&#9776;</button>
+          <div>
+            <h2 id="topbarTitle">Operations Dashboard</h2>
+            <p class="subtitle">Real-time task assignment &amp; pole count QC tracking</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button type="button" id="addTaskBtn" class="btn btn-primary leader-only">+ Assign New Task</button>
+          <div class="user-pill">
+            <span id="userFullName">User</span>
+            <span id="userRoleBadge" class="role-badge">Role</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- KPI Cards -->
+        <section class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Tasks</span>
+            <strong class="kpi-value" id="kpiTotal">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Assigned</span>
+            <strong class="kpi-value text-info" id="kpiAssigned">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">In Progress</span>
+            <strong class="kpi-value text-blue" id="kpiInProgress">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Submitted for QC</span>
+            <strong class="kpi-value text-purple" id="kpiSubmittedQc">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Completed</span>
+            <strong class="kpi-value text-green" id="kpiCompleted">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Rejected</span>
+            <strong class="kpi-value text-red" id="kpiRejected">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Dashboard Poles</span>
+            <strong class="kpi-value text-blue" id="kpiDashPoles">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Final Poles</span>
+            <strong class="kpi-value" id="kpiFinalPoles">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Pole Difference</span>
+            <strong class="kpi-value text-amber" id="kpiPoleDiff">0</strong>
+          </div>
+        </section>
+
+        <!-- Search & Filter Bar -->
+        <section class="panel filter-bar">
+          <input type="text" id="searchInput" placeholder="Search by DTR Code, DTR Name, or Work..." />
+          <select id="sectionFilter">
+            <option value="">All Sections</option>
+            <option value="North Feeder Zone">North Feeder Zone</option>
+            <option value="South Industrial Zone">South Industrial Zone</option>
+            <option value="East Urban Circle">East Urban Circle</option>
+            <option value="West Rural Sub-Division">West Rural Sub-Division</option>
+          </select>
+          <select id="statusFilter">
+            <option value="">All Statuses</option>
+            <option value="Not Started">Not Started</option>
+            <option value="Assigned">Assigned</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Pending">Pending</option>
+            <option value="Submitted for QC">Submitted for QC</option>
+            <option value="QC Verification">QC Verification</option>
+            <option value="Completed">Completed</option>
+            <option value="Rejected">Rejected</option>
+            <option value="On Hold">On Hold</option>
+          </select>
+          <button type="button" id="resetFiltersBtn" class="btn btn-outline">Reset</button>
+        </section>
+
+        <!-- Task Table -->
+        <section class="panel">
+          <div class="panel-header">
+            <h3>DTR Task Records</h3>
+            <span id="tableCountBadge" class="count-pill">0 tasks</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>DTR CODE</th>
+                  <th>DTR NAME</th>
+                  <th>SECTION</th>
+                  <th>ALLOTED DATE</th>
+                  <th>FINISHED DATE</th>
+                  <th>Employees</th>
+                  <th>STATUS</th>
+                  <th>Poles (Dash / Final / Diff)</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tasksTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: Team Leader Create / Edit Task -->
+  <div id="taskModal" class="modal hidden">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="taskModalTitle">Assign New DTR Task</h3>
+        <button type="button" class="close-btn js-close-modal" data-modal="taskModal">&times;</button>
+      </div>
+      <form id="taskForm">
+        <input type="hidden" id="taskEditId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="fieldSection">SECTION *</label>
+            <select id="fieldSection" required>
+              <option value="">-- Select Section --</option>
+              <option value="North Feeder Zone">North Feeder Zone</option>
+              <option value="South Industrial Zone">South Industrial Zone</option>
+              <option value="East Urban Circle">East Urban Circle</option>
+              <option value="West Rural Sub-Division">West Rural Sub-Division</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fieldDtrName">DTR NAME *</label>
+            <input type="text" id="fieldDtrName" required placeholder="e.g. Sector-4 Substation 250kVA" />
+          </div>
+          <div class="form-group">
+            <label for="fieldDtrCode">DTR CODE *</label>
+            <input type="text" id="fieldDtrCode" required placeholder="e.g. DTR-N01-1010" />
+          </div>
+          <div class="form-group">
+            <label for="fieldAllottedDate">ALLOTED DATE *</label>
+            <input type="date" id="fieldAllottedDate" required />
+          </div>
+          <div class="form-group">
+            <label for="fieldFinishedDate">FINISHED DATE</label>
+            <input type="date" id="fieldFinishedDate" />
+          </div>
+          <div class="form-group">
+            <label for="fieldStatus">STATUS *</label>
+            <select id="fieldStatus" required>
+              <option value="Not Started">Not Started</option>
+              <option value="Assigned" selected>Assigned</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Pending">Pending</option>
+              <option value="Submitted for QC">Submitted for QC</option>
+              <option value="QC Verification">QC Verification</option>
+              <option value="Completed">Completed</option>
+              <option value="Rejected">Rejected</option>
+              <option value="On Hold">On Hold</option>
+            </select>
+          </div>
+          <div class="form-group span-2">
+            <label for="fieldWork">WORK *</label>
+            <textarea id="fieldWork" rows="2" required placeholder="Describe DTR QC work scope"></textarea>
+          </div>
+          <div class="form-group span-2">
+            <label for="fieldEmployees">Employees (Hold Ctrl/Cmd to select multiple)</label>
+            <select id="fieldEmployees" multiple size="4"></select>
+          </div>
+          <div class="form-group">
+            <label for="fieldPolesDash">POLES COUNT (DASHBOARD)</label>
+            <input type="number" id="fieldPolesDash" min="0" value="0" />
+          </div>
+          <div class="form-group">
+            <label for="fieldPolesFinal">POLES COUNT (FINAL)</label>
+            <input type="number" id="fieldPolesFinal" min="0" value="0" />
+          </div>
+          <div class="form-group span-2">
+            <div class="pole-calc-banner" id="leaderPoleBanner">Pole Count Difference: 0 (0%)</div>
+          </div>
+          <div class="form-group span-2">
+            <label for="fieldReason">REASON</label>
+            <textarea id="fieldReason" rows="2" placeholder="Required if Dashboard & Final pole counts differ"></textarea>
+          </div>
+        </div>
+        <div id="taskFormError" class="alert-error hidden"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline js-close-modal" data-modal="taskModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: QC Employee Progress Update -->
+  <div id="progressModal" class="modal hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="progressModalTitle">Update Task Progress</h3>
+        <button type="button" class="close-btn js-close-modal" data-modal="progressModal">&times;</button>
+      </div>
+      <form id="progressForm">
+        <input type="hidden" id="progressTaskId" />
+        <div id="progressRejectionBanner" class="alert-error hidden"></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="progStatus">STATUS *</label>
+            <select id="progStatus" required>
+              <option value="Assigned">Assigned</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Pending">Pending</option>
+              <option value="On Hold">On Hold</option>
+              <option value="Submitted for QC">Submitted for QC</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="progFinishedDate">FINISHED DATE</label>
+            <input type="date" id="progFinishedDate" />
+          </div>
+          <div class="form-group span-2">
+            <label for="progWork">WORK *</label>
+            <textarea id="progWork" rows="2" required></textarea>
+          </div>
+          <div class="form-group">
+            <label for="progPolesDash">POLES COUNT (DASHBOARD)</label>
+            <input type="number" id="progPolesDash" min="0" value="0" />
+          </div>
+          <div class="form-group">
+            <label for="progPolesFinal">POLES COUNT (FINAL)</label>
+            <input type="number" id="progPolesFinal" min="0" value="0" />
+          </div>
+          <div class="form-group span-2">
+            <div class="pole-calc-banner" id="empPoleBanner">Pole Count Difference: 0 (0%)</div>
+          </div>
+          <div class="form-group span-2">
+            <label for="progReason">REASON</label>
+            <textarea id="progReason" rows="2" placeholder="Required if pole counts differ or status is Pending / On Hold"></textarea>
+          </div>
+        </div>
+        <div id="progressFormError" class="alert-error hidden"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline js-close-modal" data-modal="progressModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save &amp; Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Team Leader QC Verification -->
+  <div id="verifyModal" class="modal hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="verifyModalTitle">QC Verification</h3>
+        <button type="button" class="close-btn js-close-modal" data-modal="verifyModal">&times;</button>
+      </div>
+      <form id="verifyForm">
+        <input type="hidden" id="verifyTaskId" />
+        <div id="verifySummary" class="verify-summary"></div>
+        <div class="form-group">
+          <label for="verifyDecision">Decision *</label>
+          <select id="verifyDecision" required>
+            <option value="APPROVE">Approve &amp; Mark Completed</option>
+            <option value="REJECT">Reject &amp; Return for Corrections</option>
+          </select>
+        </div>
+        <div class="form-group" id="verifyRejectGroup">
+          <label for="verifyRejectReason">Rejection Reason (Mandatory if Rejecting)</label>
+          <textarea id="verifyRejectReason" rows="3" placeholder="Explain what needs correction..."></textarea>
+        </div>
+        <div id="verifyFormError" class="alert-error hidden"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline js-close-modal" data-modal="verifyModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit Verification</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Task Details & History -->
+  <div id="detailModal" class="modal hidden">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="detailModalTitle">Task Details</h3>
+        <button type="button" class="close-btn js-close-modal" data-modal="detailModal">&times;</button>
+      </div>
+      <div id="detailModalBody" class="detail-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline js-close-modal" data-modal="detailModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
