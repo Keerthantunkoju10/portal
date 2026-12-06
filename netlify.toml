@@ -1,0 +1,32 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "GOOGLE_SHEET_ID,GOOGLE_SHEET_NAME,GOOGLE_SHEET_GID,GOOGLE_SHEET_URL,GOOGLE_APPS_SCRIPT_URL,ADMIN_PASSWORD,DEFAULT_TL_PASSWORD,DEFAULT_QC_PASSWORD"
+  SECRETS_SCAN_OMIT_PATHS = ".env.example,assets/network-data-model.js,google-apps-script/Code.gs,data/employees-seed.json"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/api/auth-login"
+  to = "/.netlify/functions/auth-login"
+  status = 200
+
+[[redirects]]
+  from = "/api/users"
+  to = "/.netlify/functions/users"
+  status = 200
+
+[[redirects]]
+  from = "/api/sheet-sync"
+  to = "/.netlify/functions/sheet-sync"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"

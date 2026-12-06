@@ -1,0 +1,15 @@
+{
+  "name": "gis-networks-multiuser-dashboard",
+  "version": "2.0.0",
+  "description": "Multi-User GIS Networks Project Performance Management Dashboard (Admin, Team Leader, QC Employees) with SQLite/Cloud User DB and Two-Way Google Sheets Sync",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node scripts/build-public.js",
+    "init-db": "node scripts/init-db.js",
+    "sync-cloud": "node scripts/sync-local-db-to-cloud.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

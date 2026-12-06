@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.netlify/
+.vercel/
+data/
+netlify/
+server.js
+*.db
+*.db-*
+*.xlsx
+.DS_Store
+Thumbs.db

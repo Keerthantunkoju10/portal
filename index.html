@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeoGeo — GIS Networks Multi-User Performance Dashboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <!-- ====================================================================
+       GLOBAL MULTI-USER AUTHENTICATION GATE (Admin | Team Leader | QC Employee)
+       ==================================================================== -->
+  <div id="globalAuthGate" class="portal-gate-overlay">
+    <div class="portal-card" style="max-width: 520px;">
+      <button type="button" class="portal-theme-btn" id="portalThemeToggleBtn" title="Toggle Theme (Light / Dark)">
+        <i class="fa-solid fa-moon" id="portalThemeToggleIcon"></i>
+      </button>
+      <div class="portal-card-header">
+        <div class="portal-logo-box">
+          <img src="assets/neogeo-selected-user-logo.png" alt="NeoGeo — NeoGeoinfo Technologies Limited"
+            class="portal-logo-img" />
+        </div>
+        <h1 class="portal-system-title">GIS Networks Project Performance Management Dashboard</h1>
+        <p class="portal-system-sub">Multi-User Role Portal &bull; NeoGeoinfo Technologies Limited</p>
+      </div>
+
+      <div class="portal-rainbow-bar"></div>
+
+      <div class="portal-card-body">
+        <div class="portal-role-tabs three-cols" role="tablist">
+          <button type="button" class="portal-role-tab active" id="tabRoleAdmin" data-role="admin">
+            <i class="fa-solid fa-shield-halved"></i> Admin
+          </button>
+          <button type="button" class="portal-role-tab" id="tabRoleTeamLeader" data-role="team_leader">
+            <i class="fa-solid fa-users-gear"></i> Team Leader
+          </button>
+          <button type="button" class="portal-role-tab" id="tabRoleQcEmployee" data-role="qc_employee">
+            <i class="fa-solid fa-user-check"></i> QC Employee
+          </button>
+        </div>
+
+        <div class="portal-badge-pill" id="portalRoleBadge">
+          <span id="portalRoleBadgeText">ADMIN ACCESS &bull; FULL MONITORING, USER DB &amp; AUDIT</span>
+        </div>
+
+        <div class="login-error" id="portalLoginErrorMsg" style="display: none;"></div>
+
+        <form id="portalLoginForm" autocomplete="off">
+          <div class="portal-field">
+            <label for="portalUsername">Email or Full Name</label>
+            <div class="portal-input-wrap">
+              <i class="fa-solid fa-user portal-field-icon"></i>
+              <input type="text" id="portalUsername" class="portal-input" placeholder="Enter Email or Employee Name" required />
+            </div>
+          </div>
+
+          <div class="portal-field">
+            <label for="portalPassword">Password</label>
+            <div class="portal-input-wrap">
+              <i class="fa-solid fa-lock portal-field-icon"></i>
+              <input type="password" id="portalPassword" class="portal-input" placeholder="Enter Password" required />
+              <button type="button" class="portal-pwd-toggle" id="portalTogglePwd" title="Show/Hide Password">
+                <i class="fa-solid fa-eye" id="portalTogglePwdIcon"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="portalSubmitBtn" class="portal-submit-btn">
+            <span>Sign In to Dashboard</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </form>
+
+        <p style="margin-top: 12px; font-size: 11px; color: var(--text-muted); text-align: center;">
+          Sign in with your registered KSEB Assessment Email or Full Name. Passwords are stored securely in the User Database and can be updated anytime after login.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard-shell" id="dashboardApp" style="display: none;">
+
+    <!-- 1. Top Corporate NeoGeo Header -->
+    <header class="top-banner">
+      <div class="neogeo-logo-card">
+        <img src="assets/neogeo-selected-user-logo.png" alt="NeoGeo — NeoGeoinfo Technologies Limited"
+          class="neogeo-logo-img" />
+      </div>
+
+      <div class="header-center">
+        <h1>GIS Networks Project Performance Management Dashboard</h1>
+        <p>Multi-user live performance, task assignment, QC pole verification &amp; LT/HT analytics</p>
+      </div>
+
+      <div class="header-right">
+        <button type="button" class="theme-toggle-btn" id="headerThemeToggleBtn" title="Toggle Theme (Light / Dark)">
+          <i class="fa-solid fa-moon" id="headerThemeToggleIcon"></i>
+          <span id="headerThemeToggleText">Dark</span>
+        </button>
+        <div class="live-badge-header" id="headerSyncBadge">
+          <span class="pulse-dot" id="headerSyncDot"></span>
+          <span id="headerSyncText">Google Sheet Linked</span>
+        </div>
+        <div class="header-user-badge" id="headerUserBadge" style="display: none;">
+          <i class="fa-solid fa-user-shield" id="headerUserIcon"></i>
+          <span id="headerUserRoleName">User</span>
+          <button type="button" class="header-pwd-btn" id="headerChangePwdBtn" title="Change your account password in database">
+            <i class="fa-solid fa-key"></i>
+            <span>Password</span>
+          </button>
+          <button type="button" class="header-logout-btn" id="headerLogoutBtn" title="Sign out of dashboard">
+            <i class="fa-solid fa-power-off"></i>
+            <span>Logout</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. Primary Work Stream Tabs (All / LT Network / HT Network / Migration) -->
+    <nav class="primary-tabs" aria-label="Network Work Stream Tabs">
+      <button class="primary-tab active" data-source="all">
+        <div class="pt-title">
+          <span>1. All GIS Networks</span>
+          <span class="pt-count" id="countAll">0</span>
+        </div>
+        <div class="pt-sub">Complete DTR &amp; poles tracker</div>
+      </button>
+
+      <button class="primary-tab" data-source="lt">
+        <div class="pt-title">
+          <span>2. LT Network</span>
+          <span class="pt-count" id="countLt">0</span>
+        </div>
+        <div class="pt-sub">Low Tension distribution DTRs</div>
+      </button>
+
+      <button class="primary-tab" data-source="ht">
+        <div class="pt-title">
+          <span>3. HT Network</span>
+          <span class="pt-count" id="countHt">0</span>
+        </div>
+        <div class="pt-sub">High Tension feeder &amp; line work</div>
+      </button>
+
+      <button class="primary-tab" data-source="migration">
+        <div class="pt-title">
+          <span>4. Migration</span>
+          <span class="pt-count" id="countMigration">0</span>
+        </div>
+        <div class="pt-sub">GIS data migration &amp; QA</div>
+      </button>
+    </nav>
+
+    <!-- 3. Top 4 Executive KPI Cards -->
+    <section class="top-kpi-grid" aria-label="Executive Summary KPIs">
+      <div class="exec-kpi-card">
+        <div class="exec-kpi-head">
+          <i class="fa-solid fa-tower-broadcast"></i>
+          <span>Total Dashboard Poles</span>
+        </div>
+        <div class="exec-kpi-body">
+          <div class="exec-kpi-val" id="kpiTotalPoles">0</div>
+          <div class="exec-kpi-sub" id="kpiTotalPolesSub">Across all active DTR records</div>
+        </div>
+      </div>
+
+      <div class="exec-kpi-card mint">
+        <div class="exec-kpi-head">
+          <i class="fa-solid fa-bolt"></i>
+          <span>Finalized Poles</span>
+        </div>
+        <div class="exec-kpi-body">
+          <div class="exec-kpi-val" id="kpiFinalPoles">0</div>
+          <div class="exec-kpi-sub" id="kpiFinalPolesSub">Verified pole count</div>
+        </div>
+      </div>
+
+      <div class="exec-kpi-card cream">
+        <div class="exec-kpi-head">
+          <i class="fa-regular fa-clock"></i>
+          <span>Last Updated Date</span>
+        </div>
+        <div class="exec-kpi-body">
+          <div class="exec-kpi-val" id="kpiLastDate">—</div>
+          <div class="exec-kpi-sub">Latest record in Google Sheet</div>
+        </div>
+      </div>
+
+      <div class="exec-kpi-card emerald">
+        <div class="exec-kpi-head">
+          <i class="fa-solid fa-check"></i>
+          <span>Completed DTRs</span>
+        </div>
+        <div class="exec-kpi-body">
+          <div class="exec-kpi-val" id="kpiCompletedDtrs">0</div>
+          <div class="exec-kpi-sub" id="kpiCompletedSub">Finalized &amp; ready to submit</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Secondary View Tabs -->
+    <nav class="view-tabs-row" aria-label="Dashboard Views">
+      <button class="view-tab-btn active" data-view="overview">
+        <span class="view-tab-icon"><i class="fa-solid fa-table-cells-large"></i></span>
+        <span class="view-tab-text">
+          <span class="view-tab-title">Overview</span>
+          <span class="view-tab-sub">Executive snapshot</span>
+        </span>
+      </button>
+
+      <button class="view-tab-btn" data-view="qctasks" id="qcTasksViewTabBtn" style="display: none;">
+        <span class="view-tab-icon"><i class="fa-solid fa-clipboard-check"></i></span>
+        <span class="view-tab-text">
+          <span class="view-tab-title">My QC Tasks</span>
+          <span class="view-tab-sub">Final date &amp; poles</span>
+        </span>
+      </button>
+
+      <button class="view-tab-btn" data-view="dtrs" id="dtrsViewTabBtn">
+        <span class="view-tab-icon"><i class="fa-solid fa-network-wired"></i></span>
+        <span class="view-tab-text">
+          <span class="view-tab-title">Full DTR Details</span>
+          <span class="view-tab-sub">Directory &amp; tasks</span>
+        </span>
+      </button>
+
+      <button class="view-tab-btn" data-view="teammonitor" id="teamMonitorViewTabBtn">
+        <span class="view-tab-icon"><i class="fa-solid fa-users-viewfinder"></i></span>
+        <span class="view-tab-text">
+          <span class="view-tab-title">Team &amp; QC Monitor</span>
+          <span class="view-tab-sub">Employee workload</span>
+        </span>
+      </button>
+
+      <button class="view-tab-btn" data-view="month">
+        <span class="view-tab-icon"><i class="fa-regular fa-calendar"></i></span>
+        <span class="view-tab-text">
+          <span class="view-tab-title">Month Wise</span>
+          <span class="view-tab-sub">Monthly poles output</span>
+        </span>
+      </button>
+
+      <button class="view-tab-btn" data-view="week">
+        <span class="view-tab-icon"><i class="fa-solid fa-calendar-week"></i></span>
+        <span class="view-tab-text">
+          <span class="view-tab-title">Week Wise</span>
+          <span class="view-tab-sub">Weekly poles output</span>
+        </span>
+      </button>
+
+      <button class="view-tab-btn" data-view="date">
+        <span class="view-tab-icon"><i class="fa-regular fa-calendar-check"></i></span>
+        <span class="view-tab-text">
+          <span class="view-tab-title">Date Wise</span>
+          <span class="view-tab-sub">Daily DTR output</span>
+        </span>
+      </button>
+
+      <button class="view-tab-btn" data-view="section">
+        <span class="view-tab-icon"><i class="fa-solid fa-map-location-dot"></i></span>
+        <span class="view-tab-text">
+          <span class="view-tab-title">Section Wise</span>
+          <span class="view-tab-sub">Section &amp; DTR analytics</span>
+        </span>
+      </button>
+
+      <button class="view-tab-btn" data-view="datamodel">
+        <span class="view-tab-icon"><i class="fa-solid fa-diagram-project"></i></span>
+        <span class="view-tab-text">
+          <span class="view-tab-title">Network Model</span>
+          <span class="view-tab-sub">LT &amp; HT schema specs</span>
+        </span>
+      </button>
+
+      <button class="view-tab-btn admin-tab" data-view="admin" id="adminViewTabBtn">
+        <span class="view-tab-icon"><i class="fa-solid fa-sliders"></i></span>
+        <span class="view-tab-text">
+          <span class="view-tab-title" id="adminViewTabTitle">Admin Monitor &amp; DB</span>
+          <span class="view-tab-sub" id="adminViewTabSub">Users, logs &amp; sync</span>
+        </span>
+      </button>
+    </nav>
+
+    <!-- 5. Management Tools Strip -->
+    <section class="tools-bar">
+      <div class="tools-left">
+        <strong>Management Tools</strong>
+        <span>Reporting, live Google Sheet sync &amp; drill-down</span>
+      </div>
+
+      <div class="tools-status-pills">
+        <span class="status-pill" id="syncLivePill">
+          <span class="pulse-dot" id="syncPillDot"></span>
+          <span id="syncPillText">Live Sheet: 0 Rows</span>
+        </span>
+
+        <span class="status-pill neutral" id="lastSyncTimePill">
+          <i class="fa-regular fa-clock"></i>
+          <span id="lastSyncTimeText">Updated just now</span>
+        </span>
+
+        <label class="status-pill neutral" style="cursor: pointer;"
+          title="Automatically check Google Sheet for updates every 30 seconds">
+          <input type="checkbox" id="autoSyncToggle" checked style="accent-color: #008a3e; cursor: pointer;" />
+          <span>Auto-Sync 30s</span>
+        </label>
+      </div>
+
+      <div class="tools-actions">
+        <a class="tool-btn"
+          href="https://docs.google.com/spreadsheets/d/1_FQit1XPpG3UpVK8lTit-WvD1MDf8ZtpPTM3tFVfKdU/edit?usp=sharing"
+          target="_blank" rel="noopener">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          <span>Open Google Sheet</span>
+        </a>
+        <button class="tool-btn" id="btnRefreshData">
+          <i class="fa-solid fa-arrows-rotate" id="refreshIcon"></i>
+          <span>Refresh Data</span>
+        </button>
+        <button class="tool-btn" id="btnResetWorkspace" title="Reset workspace to live Google Sheet dataset" style="display: none;">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>Reset Default</span>
+        </button>
+        <button class="tool-btn" id="btnExportCsv">
+          <i class="fa-solid fa-file-csv"></i>
+          <span>Export CSV</span>
+        </button>
+        <button class="tool-btn" id="btnExportXlsx">
+          <i class="fa-solid fa-file-excel"></i>
+          <span>Export Excel</span>
+        </button>
+        <button class="tool-btn" id="btnPrintPdf">
+          <i class="fa-solid fa-print"></i>
+          <span>Print / PDF</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 1: OVERVIEW
+         ==================================================================== -->
+    <main id="view-overview" class="view-section active">
+      <section class="perf-banner">
+        <div>
+          <span class="perf-badge" id="overviewStreamBadge">OVERALL PERFORMANCE — ALL GIS NETWORKS</span>
+          <h2 id="overviewHeading">GIS Network Poles &amp; DTR Output Performance</h2>
+          <p id="overviewSubtext">Overall DTR &amp; pole performance calculated live from Google Sheet DAILY UPDATE (Sheet1) records</p>
+        </div>
+        <div class="summary-chip-group" id="overviewStatusChips"></div>
+      </section>
+
+      <!-- 7 Mini KPI Cards -->
+      <section class="mini-kpi-grid">
+        <div class="mini-kpi-card bg-blue">
+          <div class="mini-kpi-head"><i class="fa-solid fa-bullseye"></i> Overall Target Poles</div>
+          <div class="mini-kpi-body" id="mkTarget">0</div>
+        </div>
+        <div class="mini-kpi-card bg-mint">
+          <div class="mini-kpi-head"><i class="fa-solid fa-check"></i> Total Finalized Poles</div>
+          <div class="mini-kpi-body" id="mkFinalized">0</div>
+        </div>
+        <div class="mini-kpi-card bg-purple">
+          <div class="mini-kpi-head"><i class="fa-solid fa-map-pin"></i> Sections Worked</div>
+          <div class="mini-kpi-body" id="mkSections">0</div>
+        </div>
+        <div class="mini-kpi-card bg-mint">
+          <div class="mini-kpi-head"><i class="fa-regular fa-calendar-days"></i> Working Days</div>
+          <div class="mini-kpi-body" id="mkDays">0</div>
+        </div>
+        <div class="mini-kpi-card bg-mint">
+          <div class="mini-kpi-head"><i class="fa-solid fa-circle-check"></i> Completed DTRs</div>
+          <div class="mini-kpi-body" id="mkCompleted">0</div>
+        </div>
+        <div class="mini-kpi-card bg-cream">
+          <div class="mini-kpi-head"><i class="fa-solid fa-chart-line"></i> Overall Achievement</div>
+          <div class="mini-kpi-body" id="mkAchievement">0%</div>
+        </div>
+        <div class="mini-kpi-card bg-sky">
+          <div class="mini-kpi-head"><i class="fa-solid fa-pause-circle"></i> Hold / Progress</div>
+          <div class="mini-kpi-body" id="mkPending">0</div>
+        </div>
+      </section>
+
+      <!-- Task Completion Row -->
+      <section class="task-completion-row">
+        <div class="task-completion-card">
+          <div class="mini-kpi-head"><i class="fa-solid fa-gauge-high"></i> DTR Completion Rate</div>
+          <div class="mini-kpi-body">
+            <div id="mkTaskCompletion">0%</div>
+            <div class="progress-track">
+              <div class="progress-fill" id="mkTaskProgressBar" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="source-summary-note">
+          <div>
+            <strong style="font-size: 13px; color: var(--navy-dark);">Live Multi-User Google Sheet Workflow</strong>
+            <div style="font-size: 11.5px; color: var(--text-muted);" id="overviewBreakdownNote">
+              Synchronized with Google Sheet (Sheet1). Team Leaders create &amp; assign DTRs to QC Employees, QC Employees update Final Date &amp; Pole Counts, and Admins monitor everything.
+            </div>
+          </div>
+          <button class="tool-btn teal" id="btnQuickGoAdmin">
+            <i class="fa-solid fa-arrow-right"></i>
+            <span id="btnQuickGoAdminLabel">Open Workspace</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Top 3 & Least 3 Performers (Sections) -->
+      <section class="performers-grid">
+        <div class="performer-box top">
+          <div class="performer-head">&#9733; Overall Top 3 Performers (Sections)</div>
+          <table class="perf-table">
+            <thead>
+              <tr>
+                <th>Section</th>
+                <th>Target Poles</th>
+                <th>Finalized Poles</th>
+                <th>Achievement %</th>
+              </tr>
+            </thead>
+            <tbody id="topPerformersBody"></tbody>
+          </table>
+        </div>
+
+        <div class="performer-box least">
+          <div class="performer-head">&#9660; Overall Least 3 Performers (Sections)</div>
+          <table class="perf-table">
+            <thead>
+              <tr>
+                <th>Section</th>
+                <th>Target Poles</th>
+                <th>Finalized Poles</th>
+                <th>Achievement %</th>
+              </tr>
+            </thead>
+            <tbody id="leastPerformersBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Charts Row -->
+      <section class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-card-head">
+            <h3>Overall Daily Target vs Finalized Poles</h3>
+            <p>Complete Google Sheet tracker data by Allotted Date</p>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="dailyTargetChart"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card-head">
+            <h3>Overall Section Achievement %</h3>
+            <p>All active sections &bull; Complete Google Sheet tracker data</p>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="sectionAchievementChart"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ====================================================================
+         VIEW 1B: MY QC TASKS (QC Employee Workspace)
+         ==================================================================== -->
+    <section id="view-qctasks" class="view-section">
+      <div class="panel-card">
+        <div class="panel-header" style="flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h3><i class="fa-solid fa-clipboard-check" style="color: #0284c7; margin-right: 6px;"></i> My Assigned QC Tasks</h3>
+            <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;" id="qcWorkspaceSubtitle">
+              Update Final Date (Finished Date), Poles Count (Final), and Reason for tasks assigned to you.
+            </p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="tool-btn" id="btnQcChangePassword">
+              <i class="fa-solid fa-key"></i> Change My Password
+            </button>
+            <button type="button" class="tool-btn" id="btnQcRefresh">
+              <i class="fa-solid fa-arrows-rotate"></i> Refresh Tasks
+            </button>
+          </div>
+        </div>
+
+        <div class="admin-stats-grid" style="grid-template-columns: repeat(4, 1fr);">
+          <div class="admin-stat-box blue"><div class="as-label">Assigned to Me</div><div class="as-val" id="qcStatAssigned">0</div></div>
+          <div class="admin-stat-box green"><div class="as-label">Completed</div><div class="as-val" id="qcStatCompleted">0</div></div>
+          <div class="admin-stat-box peach"><div class="as-label">Pending / Progress</div><div class="as-val" id="qcStatPending">0</div></div>
+          <div class="admin-stat-box mint"><div class="as-label">My Finalized Poles</div><div class="as-val" id="qcStatFinalPoles">0</div></div>
+        </div>
+
+        <div class="filter-bar-box">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <select id="qcScopeFilter" class="control-select" style="width: auto;">
+              <option value="MINE">My Assigned Tasks Only</option>
+              <option value="ALL">All DTRs (Read-Only View)</option>
+            </select>
+            <input type="text" id="qcSearchInput" class="control-input" placeholder="Search SNO, section, DTR name, code..." style="width: 240px;" />
+            <select id="qcStatusFilter" class="control-select" style="width: auto;">
+              <option value="ALL">All Statuses</option>
+              <option value="COMPLETED">COMPLETED</option>
+              <option value="PROGRESS">PROGRESS</option>
+              <option value="HOLD">HOLD</option>
+              <option value="REJECTED">REJECTED</option>
+            </select>
+          </div>
+          <div style="font-size: 12px; font-weight: 600; color: var(--text-muted);" id="qcCountBadge">
+            Showing 0 tasks
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table" id="qcTasksTable">
+            <thead>
+              <tr>
+                <th>SNO</th>
+                <th>Section</th>
+                <th>DTR Name</th>
+                <th>DTR Code</th>
+                <th>Allotted Date</th>
+                <th class="qc-editable-cell">Final Date (Editable)</th>
+                <th class="center">Work</th>
+                <th class="center">Status</th>
+                <th>Assigned Employee</th>
+                <th class="num">Poles (Dash)</th>
+                <th class="num qc-editable-cell">Poles (Final - Editable)</th>
+                <th class="qc-editable-cell">Reason (Editable)</th>
+                <th class="center">Save QC</th>
+              </tr>
+            </thead>
+            <tbody id="qcTasksTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 2: FULL DTR DETAILS
+         ==================================================================== -->
+    <section id="view-dtrs" class="view-section">
+      <div class="panel-card">
+        <div class="panel-header" style="flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h3><i class="fa-solid fa-network-wired" style="color: #2563eb; margin-right: 6px;"></i> Full DTR &amp; GIS Network Performance Directory</h3>
+            <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+              Live Google Sheet (DAILY UPDATE / Sheet1) &bull; Search, filter, and monitor all DTR tasks &amp; employee assignments
+            </p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="tool-btn teal" id="btnAddNewDtrFromDirectory" style="display: none;">
+              <i class="fa-solid fa-plus-circle"></i> Add New DTR
+            </button>
+            <button class="tool-btn" id="btnRefreshDtrsDirectory">
+              <i class="fa-solid fa-arrows-rotate"></i> Refresh
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Controls -->
+        <div class="filter-bar-box">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <input type="text" id="dtrsDirSearch" class="control-input" placeholder="Search SNO, section, DTR, employee, remarks..." style="width: 260px; padding: 7px 12px;" />
+            <select id="dtrsDirSectionFilter" class="control-select" style="width: auto; padding: 7px 12px;">
+              <option value="ALL">All Sections</option>
+            </select>
+            <select id="dtrsDirEmployeeFilter" class="control-select" style="width: auto; padding: 7px 12px;">
+              <option value="ALL">All Employees</option>
+            </select>
+            <select id="dtrsDirWorkFilter" class="control-select" style="width: auto; padding: 7px 12px;">
+              <option value="ALL">All Work Types</option>
+              <option value="LT NETWORK">LT NETWORK</option>
+              <option value="HT NETWORK">HT NETWORK</option>
+              <option value="MIGRATION">MIGRATION</option>
+            </select>
+            <select id="dtrsDirStatusFilter" class="control-select" style="width: auto; padding: 7px 12px;">
+              <option value="ALL">All Statuses</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="PROGRESS">In Progress</option>
+              <option value="HOLD">Hold</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+          </div>
+          <div style="font-size: 12px; font-weight: 600; color: var(--text-muted);" id="dtrsDirCountBadge">
+            Showing 0 DTR records
+          </div>
+        </div>
+
+        <!-- Directory Table -->
+        <div class="table-scroll">
+          <table class="data-table" id="dtrsDirectoryTable">
+            <thead>
+              <tr>
+                <th class="sortable" data-sort-dir="sno">SNO &#8597;</th>
+                <th class="sortable" data-sort-dir="section">Section &#8597;</th>
+                <th class="sortable" data-sort-dir="dtrName">DTR Name &#8597;</th>
+                <th class="sortable" data-sort-dir="dtrCode">DTR Code &#8597;</th>
+                <th class="sortable" data-sort-dir="allotedDate">Allotted Date &#8597;</th>
+                <th class="sortable" data-sort-dir="finishedDate">Finished Date &#8597;</th>
+                <th class="sortable center" data-sort-dir="work">Work &#8597;</th>
+                <th class="sortable center" data-sort-dir="status">Status &#8597;</th>
+                <th class="sortable" data-sort-dir="employees">Assigned QC Employee &#8597;</th>
+                <th class="sortable num" data-sort-dir="dashboardCount">Poles (Dash) &#8597;</th>
+                <th class="sortable num" data-sort-dir="finalCount">Poles (Final) &#8597;</th>
+                <th>Reason / Remarks</th>
+                <th class="center" style="min-width: 100px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="dtrsDirectoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 2B: TEAM & QC MONITOR (Admin & Team Leader)
+         ==================================================================== -->
+    <section id="view-teammonitor" class="view-section">
+      <div class="panel-card">
+        <div class="panel-header" style="flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h3><i class="fa-solid fa-users-viewfinder" style="color: #4f46e5; margin-right: 6px;"></i> Team &amp; QC Employee Performance Monitor</h3>
+            <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+              Track assigned tasks, completion progress, and finalized pole output across all 51 KSEB employees
+            </p>
+          </div>
+          <div class="panel-controls">
+            <input type="text" id="tmSearchInput" class="control-input" placeholder="Search employee name or email..." />
+            <select id="tmFilterSelect" class="control-select">
+              <option value="ALL">All Employees</option>
+              <option value="ASSIGNED">With Assigned Tasks</option>
+              <option value="IDLE">No Tasks Assigned</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="admin-stats-grid" style="grid-template-columns: repeat(4, 1fr);">
+          <div class="admin-stat-box blue"><div class="as-label">Total Employees</div><div class="as-val" id="tmStatEmployees">0</div></div>
+          <div class="admin-stat-box lavender"><div class="as-label">Active Assigned Staff</div><div class="as-val" id="tmStatActiveStaff">0</div></div>
+          <div class="admin-stat-box green"><div class="as-label">Assigned DTR Tasks</div><div class="as-val" id="tmStatAssignedTasks">0</div></div>
+          <div class="admin-stat-box peach"><div class="as-label">Unassigned DTR Tasks</div><div class="as-val" id="tmStatUnassignedTasks">0</div></div>
+        </div>
+
+        <div class="table-scroll" style="margin-bottom: 16px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Employee Name</th>
+                <th>Email</th>
+                <th class="center">Role</th>
+                <th class="center">Assigned Tasks</th>
+                <th class="center">Completed</th>
+                <th class="center">In Progress / Hold</th>
+                <th class="num">Dashboard Poles</th>
+                <th class="num">Finalized Poles</th>
+                <th class="center">Achievement %</th>
+                <th class="center">View Tasks</th>
+              </tr>
+            </thead>
+            <tbody id="tmEmployeeSummaryBody"></tbody>
+          </table>
+        </div>
+
+        <div id="tmDrilldownPanel" style="display: none;">
+          <div class="panel-header">
+            <h3 id="tmDrilldownTitle">Employee Tasks</h3>
+            <button class="tool-btn" id="btnCloseTmDrilldown">Close</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>SNO</th>
+                  <th>Section</th>
+                  <th>DTR Name</th>
+                  <th>DTR Code</th>
+                  <th class="center">Work</th>
+                  <th>Allotted Date</th>
+                  <th>Finished Date</th>
+                  <th class="center">Status</th>
+                  <th class="num">Dashboard</th>
+                  <th class="num">Finalized</th>
+                  <th>Reason</th>
+                </tr>
+              </thead>
+              <tbody id="tmDrilldownBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 3: MONTH WISE
+         ==================================================================== -->
+    <section id="view-month" class="view-section">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h3>Month-Wise DTR Delivery &amp; Pole Analytics</h3>
+          <span class="status-pill neutral" id="monthCountBadge">0 Months</span>
+        </div>
+        <div class="chart-wrap" style="height: 270px; margin-bottom: 16px;">
+          <canvas id="monthWiseChart"></canvas>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th class="center">Total DTRs</th>
+                <th class="center">Completed</th>
+                <th class="center">In Progress</th>
+                <th class="center">Hold</th>
+                <th class="num">Dashboard Poles</th>
+                <th class="num">Finalized Poles</th>
+                <th class="center">Achievement %</th>
+              </tr>
+            </thead>
+            <tbody id="monthTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 4: WEEK WISE
+         ==================================================================== -->
+    <section id="view-week" class="view-section">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h3>Week-Wise Output Performance</h3>
+          <span class="status-pill neutral" id="weekCountBadge">0 Weeks</span>
+        </div>
+        <div class="chart-wrap" style="height: 260px; margin-bottom: 16px;">
+          <canvas id="weekWiseChart"></canvas>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Week Period</th>
+                <th class="center">Total Records</th>
+                <th class="center">Completed</th>
+                <th class="center">Hold / Progress</th>
+                <th class="num">Dashboard Poles</th>
+                <th class="num">Finalized Poles</th>
+                <th class="center">Achievement %</th>
+              </tr>
+            </thead>
+            <tbody id="weekTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 5: DATE WISE
+         ==================================================================== -->
+    <section id="view-date" class="view-section">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h3>Date-Wise DTR Output</h3>
+          <div class="panel-controls">
+            <label for="dateWiseSelect" style="font-size: 12px; font-weight: 700; color: var(--text-muted);">Select Allotted Date:</label>
+            <select id="dateWiseSelect" class="control-select"></select>
+            <button class="tool-btn" id="btnShowAllDates">Show All Dates</button>
+          </div>
+        </div>
+        <div class="admin-stats-grid" id="dateWiseStats" style="grid-template-columns: repeat(4, 1fr);"></div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>SNO</th>
+                <th>Allotted Date</th>
+                <th>Finished Date</th>
+                <th>Section</th>
+                <th>DTR Name</th>
+                <th>DTR Code</th>
+                <th class="center">Work</th>
+                <th class="center">Status</th>
+                <th>Assigned Employee</th>
+                <th class="num">Dashboard Poles</th>
+                <th class="num">Finalized Poles</th>
+                <th>Reason / Remarks</th>
+                <th class="center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="dateTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 6: SECTION WISE
+         ==================================================================== -->
+    <section id="view-section" class="view-section">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h3>Section-Wise DTR Delivery &amp; Status Breakdown</h3>
+          <div class="panel-controls">
+            <input type="text" id="sectionSearchInput" class="control-input"
+              placeholder="Search section, DTR name, or code..." />
+            <select id="sectionFilterSelect" class="control-select">
+              <option value="ALL">All Sections</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-scroll" style="margin-bottom: 16px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Section</th>
+                <th class="center">Total DTRs</th>
+                <th class="center">Completed</th>
+                <th class="center">In Progress</th>
+                <th class="center">Hold</th>
+                <th class="num">Dashboard Poles</th>
+                <th class="num">Finalized Poles</th>
+                <th class="center">Achievement %</th>
+                <th class="center">Drilldown</th>
+              </tr>
+            </thead>
+            <tbody id="sectionSummaryBody"></tbody>
+          </table>
+        </div>
+
+        <div id="sectionDrilldownPanel" style="display: none;">
+          <div class="panel-header">
+            <h3 id="sectionDrilldownTitle">Section DTRs</h3>
+            <button class="tool-btn" id="btnCloseDrilldown">Close Drilldown</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>SNO</th>
+                  <th>DTR Name</th>
+                  <th>DTR Code</th>
+                  <th class="center">Work</th>
+                  <th>Allotted Date</th>
+                  <th>Finished Date</th>
+                  <th class="center">Status</th>
+                  <th>Assigned Employee</th>
+                  <th class="num">Dashboard</th>
+                  <th class="num">Finalized</th>
+                  <th>Reason</th>
+                  <th class="center">Action</th>
+                </tr>
+              </thead>
+              <tbody id="sectionDrilldownBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 7: NETWORK DATA MODEL
+         ==================================================================== -->
+    <section id="view-datamodel" class="view-section">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h3><i class="fa-solid fa-diagram-project" style="color: #4f46e5; margin-right: 6px;"></i> Updated Network Data Model Explorer (LT &amp; HT)</h3>
+            <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+              Bundled LT &amp; HT GIS Network schema specifications
+            </p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="tool-btn primary" id="btnModelLt">
+              <i class="fa-solid fa-plug"></i> LT Network Model
+            </button>
+            <button type="button" class="tool-btn" id="btnModelHt">
+              <i class="fa-solid fa-bolt"></i> HT Network Model
+            </button>
+            <button type="button" class="tool-btn" id="btnDmExportCsv">
+              <i class="fa-solid fa-file-csv"></i> Export CSV
+            </button>
+            <button type="button" class="tool-btn" id="btnDmExportXlsx">
+              <i class="fa-solid fa-file-excel"></i> Export Excel
+            </button>
+            <button type="button" class="tool-btn" id="btnRefreshDataModel">
+              <i class="fa-solid fa-arrows-rotate"></i> Reload
+            </button>
+          </div>
+        </div>
+
+        <div class="admin-stats-grid" id="dmStatsGrid" style="grid-template-columns: repeat(4, 1fr);"></div>
+        <div class="asset-pills-bar" id="dmAssetPills"></div>
+
+        <div class="filter-bar-box">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <input type="text" id="dmSearchInput" class="control-input" placeholder="Search asset, field name, alias, domain..." style="width: 260px;" />
+            <select id="dmAssetFilter" class="control-select">
+              <option value="ALL">All Network Assets</option>
+            </select>
+            <select id="dmGeomFilter" class="control-select">
+              <option value="ALL">All Geometries</option>
+            </select>
+            <select id="dmMoFilter" class="control-select">
+              <option value="ALL">Mandatory &amp; Optional</option>
+              <option value="M">Mandatory (M)</option>
+              <option value="O">Optional (O)</option>
+            </select>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <div style="font-size: 12px; font-weight: 600; color: var(--text-muted);" id="dmCountBadge">
+              Select tab to load schema...
+            </div>
+            <button type="button" class="tool-btn" id="btnDmShowAll" style="display: none;">Show All Rows</button>
+          </div>
+        </div>
+
+        <div class="table-scroll" style="max-height: 540px; overflow-y: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>SNO</th>
+                <th>Network Asset</th>
+                <th>Feature Class</th>
+                <th class="center">Geometry</th>
+                <th>Field Name (DB)</th>
+                <th>Alias Name</th>
+                <th>Enum</th>
+                <th>Domain Name</th>
+                <th class="center">M/O</th>
+                <th>Data Type</th>
+                <th>Length</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody id="dmTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 8: ROLE WORKSPACE (Team Leader CRUD & Assign | Admin Monitor & DB)
+         ==================================================================== -->
+    <section id="view-admin" class="view-section">
+      <div id="adminLoggedInView">
+        <div class="admin-user-bar">
+          <div class="admin-user-info">
+            <h3 id="adminDisplayName">Workspace</h3>
+            <span id="adminDisplayRoleSub">ROLE WORKSPACE</span>
+          </div>
+          <div class="tools-actions">
+            <button class="tool-btn teal" id="btnOpenChangePwd">
+              <i class="fa-solid fa-key"></i>
+              <span>Change My Password</span>
+            </button>
+            <button class="tool-btn primary" id="btnOpenAddDtr" style="display: none;">
+              <i class="fa-solid fa-plus"></i>
+              <span>Add DTR</span>
+            </button>
+            <button class="tool-btn" id="btnAdminSyncTab">
+              <i class="fa-solid fa-link"></i>
+              <span id="adminSyncBtnLabel">Excel 2-Way Sync</span>
+            </button>
+            <button class="tool-btn" id="btnAdminRefresh">
+              <i class="fa-solid fa-rotate"></i>
+              <span>Refresh</span>
+            </button>
+            <button class="tool-btn danger-outline" id="btnAdminLogout">
+              <i class="fa-solid fa-right-from-bracket"></i>
+              <span>Logout</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sub-Tabs (Shown dynamically based on Admin vs Team Leader) -->
+        <div class="admin-subtabs" id="roleSubTabsBar">
+          <button class="admin-subtab" data-admintab="records" id="subTabRecordsBtn">DTR CRUD &amp; Assign QC</button>
+          <button class="admin-subtab" data-admintab="monitor" id="subTabMonitorBtn">System Monitor &amp; Activity Logs</button>
+          <button class="admin-subtab" data-admintab="users" id="subTabUsersBtn"><i class="fa-solid fa-database"></i> Users &amp; Password DB</button>
+          <button class="admin-subtab" data-admintab="sync" id="subTabSyncBtn">Google Sheet 2-Way Sync</button>
+          <button class="admin-subtab" data-admintab="auth" id="subTabAuthBtn"><i class="fa-solid fa-sliders"></i> Security &amp; Theme</button>
+        </div>
+
+        <!-- Sub-Tab: Team Leader CRUD & Task Assignment -->
+        <div id="adminSubRecords" class="panel-card" style="display: none;">
+          <div class="sync-banner setup-needed" id="adminSyncStatusBanner">
+            <div id="adminSyncStatusMsg">
+              <i class="fa-solid fa-circle-info"></i>
+              <strong>Live Read Connected!</strong> Connect your Google Apps Script URL in <em>Google Sheet 2-Way Sync</em> to write directly to Google Sheet (Sheet1).
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="tool-btn primary" id="btnPushPendingAll" style="display: none;">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <span id="btnPushPendingText">Push Pending to Sheet</span>
+              </button>
+              <button class="tool-btn" id="btnGoSyncSetup">Configure 2-Way Sync</button>
+            </div>
+          </div>
+
+          <div class="panel-header">
+            <h3><i class="fa-solid fa-list-check" style="color: #4f46e5; margin-right: 6px;"></i> Team Leader — DTR CRUD &amp; QC Task Assignment</h3>
+            <div class="panel-controls">
+              <input type="text" id="adminSearchInput" class="control-input"
+                placeholder="Search SNO, section, DTR, employee..." style="min-width: 210px;" />
+              <select id="adminEmployeeFilter" class="control-select">
+                <option value="ALL">All Employees</option>
+                <option value="UNASSIGNED">Unassigned Only</option>
+              </select>
+              <select id="adminWorkFilter" class="control-select">
+                <option value="ALL">All Work</option>
+                <option value="LT NETWORK">LT NETWORK</option>
+                <option value="HT NETWORK">HT NETWORK</option>
+                <option value="MIGRATION">MIGRATION</option>
+              </select>
+              <select id="adminStatusFilter" class="control-select">
+                <option value="ALL">All Statuses</option>
+                <option value="COMPLETED">COMPLETED</option>
+                <option value="PROGRESS">PROGRESS</option>
+                <option value="HOLD">HOLD</option>
+                <option value="REJECTED">REJECTED</option>
+              </select>
+              <select id="adminSectionFilter" class="control-select">
+                <option value="ALL">All Sections</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Bulk Assign Bar -->
+          <div class="bulk-assign-bar">
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700;">
+              <i class="fa-solid fa-user-plus" style="color: #4f46e5;"></i>
+              <span id="bulkSelectedCountText">0 tasks selected</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <select id="bulkAssignEmployeeSelect" class="control-select" style="min-width: 220px;">
+                <option value="">-- Select QC Employee to Assign --</option>
+              </select>
+              <button type="button" class="tool-btn primary" id="btnBulkAssignTasks">
+                <i class="fa-solid fa-paper-plane"></i> Assign Selected Tasks
+              </button>
+            </div>
+          </div>
+
+          <!-- 6 Pastel Summary Cards -->
+          <div class="admin-stats-grid">
+            <div class="admin-stat-box blue"><div class="as-label">Total Records</div><div class="as-val" id="adminStatTotal">0</div></div>
+            <div class="admin-stat-box mint"><div class="as-label">Finalized Poles</div><div class="as-val" id="adminStatFinalized">0</div></div>
+            <div class="admin-stat-box green"><div class="as-label">Completed</div><div class="as-val" id="adminStatCompleted">0</div></div>
+            <div class="admin-stat-box lavender"><div class="as-label">In Progress</div><div class="as-val" id="adminStatProgress">0</div></div>
+            <div class="admin-stat-box peach"><div class="as-label">Hold</div><div class="as-val" id="adminStatHold">0</div></div>
+            <div class="admin-stat-box pink"><div class="as-label">Unassigned Tasks</div><div class="as-val" id="adminStatNoFinal">0</div></div>
+          </div>
+
+          <!-- Inline-Editable Team Leader Table -->
+          <div class="table-scroll">
+            <table class="data-table" id="adminDtrsTable">
+              <thead>
+                <tr>
+                  <th class="center"><input type="checkbox" id="tlSelectAllRows" title="Select all visible rows" /></th>
+                  <th class="sortable" data-sort="sno">SNO &#8597;</th>
+                  <th class="sortable" data-sort="section">Section &#8597;</th>
+                  <th class="sortable" data-sort="dtrName">DTR Name &#8597;</th>
+                  <th class="sortable" data-sort="dtrCode">DTR Code &#8597;</th>
+                  <th class="sortable" data-sort="allotedDate">Allotted Date &#8597;</th>
+                  <th class="sortable" data-sort="finishedDate">Finished Date &#8597;</th>
+                  <th class="sortable center" data-sort="work">Work &#8597;</th>
+                  <th class="sortable center" data-sort="status">Status &#8597;</th>
+                  <th class="sortable" data-sort="employees">Assigned QC Employee &#8597;</th>
+                  <th class="sortable num" data-sort="dashboardCount">Poles (Dash) &#8597;</th>
+                  <th class="sortable num" data-sort="finalCount">Poles (Final) &#8597;</th>
+                  <th>Reason / Remarks</th>
+                  <th class="center" style="min-width: 150px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminTableBody"></tbody>
+            </table>
+          </div>
+          <div style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11.5px; color: var(--text-muted);">
+            <span id="adminTableCountInfo">Showing 0 records</span>
+            <span>Edit any row inline or assign a QC Employee, then click <strong>Save</strong>.</span>
+          </div>
+        </div>
+
+        <!-- Sub-Tab: Admin System Monitor & Activity Logs -->
+        <div id="adminSubMonitor" class="panel-card" style="display: none;">
+          <div class="panel-header">
+            <div>
+              <h3><i class="fa-solid fa-eye" style="color: #059669; margin-right: 6px;"></i> Admin Live System Monitor &amp; Activity Audit Trail</h3>
+              <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+                Real-time monitoring of all logins, password changes, Team Leader task CRUD/assignments, and QC Employee updates
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="tool-btn primary" id="btnAdminPushPendingMonitor" style="display: none;">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Push Pending to Sheet
+              </button>
+              <button type="button" class="tool-btn" id="btnRefreshActivityLogs">
+                <i class="fa-solid fa-arrows-rotate"></i> Refresh Logs
+              </button>
+            </div>
+          </div>
+
+          <div class="admin-stats-grid" id="adminMonitorStats" style="grid-template-columns: repeat(4, 1fr);"></div>
+
+          <div class="table-scroll" style="max-height: 480px; overflow-y: auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Actor</th>
+                  <th class="center">Role</th>
+                  <th class="center">Action</th>
+                  <th>Target</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="activityLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub-Tab: Admin Users & Password Database -->
+        <div id="adminSubUsers" class="panel-card" style="display: none;">
+          <div class="panel-header" style="flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3><i class="fa-solid fa-database" style="color: #2563eb; margin-right: 6px;"></i> Users &amp; Password Database (SQLite)</h3>
+              <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+                Seeded from KSEB Assessment Excel (51 Employees) + Team Leader. Manage roles, active status &amp; password resets.
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="tool-btn teal" id="btnOpenAddUserModal">
+                <i class="fa-solid fa-user-plus"></i> Add New User
+              </button>
+              <button type="button" class="tool-btn" id="btnRefreshUsersDb">
+                <i class="fa-solid fa-arrows-rotate"></i> Reload DB
+              </button>
+            </div>
+          </div>
+
+          <div class="filter-bar-box">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <input type="text" id="usersDbSearchInput" class="control-input" placeholder="Search name, email, or username..." style="width: 260px;" />
+              <select id="usersDbRoleFilter" class="control-select" style="width: auto;">
+                <option value="ALL">All Roles</option>
+                <option value="admin">Admin</option>
+                <option value="team_leader">Team Leader</option>
+                <option value="qc_employee">QC Employee</option>
+              </select>
+            </div>
+            <div style="font-size: 12px; font-weight: 600; color: var(--text-muted);" id="usersDbCountBadge">0 users</div>
+          </div>
+
+          <div class="table-scroll" style="max-height: 430px; overflow-y: auto; margin-bottom: 18px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Username</th>
+                  <th class="center">Role</th>
+                  <th class="center">Status</th>
+                  <th>Last Login</th>
+                  <th>Password Updated</th>
+                  <th class="center" style="min-width: 200px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="usersDbTableBody"></tbody>
+            </table>
+          </div>
+
+          <h4 style="font-size: 13.5px; font-weight: 800; color: var(--navy-dark); margin-bottom: 8px;">
+            <i class="fa-solid fa-clock-rotate-left"></i> Recent Password Change Audit Trail
+          </h4>
+          <div class="table-scroll" style="max-height: 240px; overflow-y: auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>User Name</th>
+                  <th>Email</th>
+                  <th class="center">Role</th>
+                  <th class="center">Change Type</th>
+                  <th>Changed By</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="passwordAuditBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub-Tab: Two-Way Google Sheets Sync Configuration -->
+        <div id="adminSubSync" class="panel-card" style="display: none;">
+          <div class="panel-header">
+            <h3>Two-Way Google Sheets Sync Configuration</h3>
+            <a class="tool-btn"
+              href="https://docs.google.com/spreadsheets/d/1_FQit1XPpG3UpVK8lTit-WvD1MDf8ZtpPTM3tFVfKdU/edit?usp=sharing"
+              target="_blank" rel="noopener">
+              <i class="fa-solid fa-table"></i>
+              <span>Open Linked Google Sheet</span>
+            </a>
+          </div>
+
+          <div class="sync-url-box">
+            <label for="appsScriptUrlInput"
+              style="display: block; font-size: 11.5px; font-weight: 800; color: var(--navy-dark); text-transform: uppercase; margin-bottom: 6px;">
+              Google Apps Script Web App URL (for live Google Sheet writes)
+            </label>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <input type="url" id="appsScriptUrlInput" class="control-input" style="flex: 1; min-width: 280px;"
+                placeholder="https://script.google.com/macros/s/.../exec" />
+              <button class="tool-btn teal" id="btnTestSaveScriptUrl">
+                <i class="fa-solid fa-plug-circle-check"></i>
+                <span>Test &amp; Connect</span>
+              </button>
+              <button class="tool-btn danger-outline" id="btnClearScriptUrl">Disconnect</button>
+            </div>
+            <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 8px;">
+              <strong>Tip:</strong> Deploy <code>google-apps-script/Code.gs</code> as a Web App on the linked Google Sheet (<code>Sheet1</code>) and paste its <code>/exec</code> URL above or in <code>.env</code> as <code>GOOGLE_APPS_SCRIPT_URL</code>.
+            </p>
+          </div>
+
+          <h4 style="font-size: 14px; font-weight: 800; color: var(--navy-dark); margin-bottom: 6px;">
+            60-Second Setup to Enable Live Google Sheet Write-Back
+          </h4>
+          <ol class="setup-steps">
+            <li>Open your Google Sheet: <a
+                href="https://docs.google.com/spreadsheets/d/1_FQit1XPpG3UpVK8lTit-WvD1MDf8ZtpPTM3tFVfKdU/edit?usp=sharing"
+                target="_blank" rel="noopener">DAILY UPDATE Sheet (Sheet1)</a>.</li>
+            <li>Click <strong>Extensions &rarr; Apps Script</strong> from the top menu.</li>
+            <li>Replace any code in <code>Code.gs</code> with the script below (also saved in
+              <code>google-apps-script/Code.gs</code>).</li>
+            <li>Click <strong>Save</strong>, then click <strong>Deploy &rarr; New deployment &rarr; Web app</strong>.</li>
+            <li>Set <strong>Execute as:</strong> <em>Me</em> and <strong>Who has access:</strong> <em>Anyone</em>, then click <strong>Deploy</strong>.</li>
+            <li>Copy the <strong>Web app URL</strong> (ending with <code>/exec</code>), paste it in the box above, and click <strong>Test &amp; Connect</strong>!</li>
+          </ol>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <strong style="font-size: 12px; color: var(--navy-dark);">google-apps-script/Code.gs</strong>
+            <button class="tool-btn primary" id="btnCopyAppsScript">
+              <i class="fa-regular fa-copy"></i>
+              <span>Copy Script</span>
+            </button>
+          </div>
+          <pre class="code-block" id="appsScriptPreview"></pre>
+        </div>
+
+        <!-- Sub-Tab: Security & Theme Settings -->
+        <div id="adminSubAuth" class="panel-card" style="display: none;">
+          <div class="panel-header">
+            <h3><i class="fa-solid fa-shield-halved" style="color: #008a3e;"></i> Account Password &amp; Theme Appearance</h3>
+            <span class="status-pill" id="authSecurityBadge">Database Integrated</span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 20px;">
+            <div style="background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 12px; padding: 18px; box-shadow: var(--shadow-sm);">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                <h4 style="font-size: 15px; font-weight: 800; color: var(--navy-dark); margin: 0;">
+                  <i class="fa-solid fa-key" style="color: #2563eb;"></i> Update My Password
+                </h4>
+                <span style="background: #dbeafe; color: #1e40af; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;">SQLITE DB</span>
+              </div>
+              <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
+                Change your password directly in the user database. Your new password takes effect immediately.
+              </p>
+
+              <form id="inlineAdminCredsForm">
+                <div class="form-group" style="margin-bottom: 10px;">
+                  <label for="inlineCurPwd">Current Password <span style="color:#ef4444;">*</span></label>
+                  <input type="password" id="inlineCurPwd" class="control-input" placeholder="Enter current password" required />
+                </div>
+                <div class="form-group" style="margin-bottom: 10px;">
+                  <label for="inlineNewPwd">New Password <span style="color:#ef4444;">*</span></label>
+                  <input type="password" id="inlineNewPwd" class="control-input" placeholder="Minimum 4 characters" minlength="4" required />
+                </div>
+                <div class="form-group" style="margin-bottom: 14px;">
+                  <label for="inlineConfirmPwd">Confirm New Password <span style="color:#ef4444;">*</span></label>
+                  <input type="password" id="inlineConfirmPwd" class="control-input" placeholder="Confirm new password" minlength="4" required />
+                </div>
+                <button type="submit" class="tool-btn teal" style="width: 100%;">
+                  <i class="fa-solid fa-check"></i> Update Password in Database
+                </button>
+              </form>
+            </div>
+
+            <div style="background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 12px; padding: 18px; box-shadow: var(--shadow-sm);">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                <h4 style="font-size: 15px; font-weight: 800; color: var(--navy-dark); margin: 0;">
+                  <i class="fa-solid fa-palette" style="color: #6366f1;"></i> Theme &amp; Visual Appearance
+                </h4>
+                <span id="themeActiveBadge" style="background: #e0e7ff; color: #4338ca; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;">LIGHT THEME</span>
+              </div>
+              <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
+                Switch between Corporate Day (Light) and High-Contrast GIS Night (Dark) mode.
+              </p>
+
+              <div class="theme-picker-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+                <div class="theme-choice-card active" id="themeChoiceLight" data-theme-val="light">
+                  <div class="theme-preview-box light">
+                    <div class="t-bar"></div>
+                    <div class="t-content"></div>
+                  </div>
+                  <div class="theme-choice-label">
+                    <i class="fa-solid fa-sun" style="color: #f59e0b;"></i> Light Mode
+                  </div>
+                  <span class="theme-sub">Crisp Corporate Day</span>
+                </div>
+
+                <div class="theme-choice-card" id="themeChoiceDark" data-theme-val="dark">
+                  <div class="theme-preview-box dark">
+                    <div class="t-bar"></div>
+                    <div class="t-content"></div>
+                  </div>
+                  <div class="theme-choice-label">
+                    <i class="fa-solid fa-moon" style="color: #6366f1;"></i> Dark Mode
+                  </div>
+                  <span class="theme-sub">Executive GIS Night</span>
+                </div>
+              </div>
+
+              <button type="button" class="tool-btn teal" id="btnApplyThemeToggle" style="width: 100%;">
+                <i class="fa-solid fa-circle-half-stroke"></i> Toggle Light / Dark Mode
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="dashboard-footer">
+      GIS Networks Multi-User Performance Dashboard &bull; Google Sheet: DAILY UPDATE (Sheet1) &bull; NeoGeoinfo Technologies Limited
+    </footer>
+  </div>
+
+  <!-- Add New DTR Modal (Team Leader) -->
+  <div class="modal-backdrop" id="addDtrModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-plus-circle"></i> Add New DTR Task &amp; Assign QC Employee</h3>
+        <button class="modal-close" data-close-modal="addDtrModal">&times;</button>
+      </div>
+      <form id="addDtrForm">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="newSection">Section *</label>
+              <input type="text" id="newSection" class="control-input" list="sectionsDatalist" required
+                placeholder="e.g. Ayoor_LT_Section" />
+              <datalist id="sectionsDatalist"></datalist>
+            </div>
+            <div class="form-group">
+              <label for="newDtrCode">DTR Code *</label>
+              <input type="text" id="newDtrCode" class="control-input" required placeholder="e.g. 459156" />
+            </div>
+            <div class="form-group full">
+              <label for="newDtrName">DTR Name *</label>
+              <input type="text" id="newDtrName" class="control-input" required placeholder="Enter DTR Name" />
+            </div>
+            <div class="form-group">
+              <label for="newAllotedDate">Allotted Date *</label>
+              <input type="date" id="newAllotedDate" class="control-input" required />
+            </div>
+            <div class="form-group">
+              <label for="newFinishedDate">Finished Date</label>
+              <input type="date" id="newFinishedDate" class="control-input" />
+            </div>
+            <div class="form-group">
+              <label for="newWork">Work Stream *</label>
+              <select id="newWork" class="control-select">
+                <option value="LT NETWORK">LT NETWORK</option>
+                <option value="HT NETWORK">HT NETWORK</option>
+                <option value="MIGRATION">MIGRATION</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="newStatus">Status *</label>
+              <select id="newStatus" class="control-select">
+                <option value="PROGRESS">PROGRESS</option>
+                <option value="COMPLETED">COMPLETED</option>
+                <option value="HOLD">HOLD</option>
+                <option value="REJECTED">REJECTED</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label for="newEmployees">Assign QC Employee</label>
+              <select id="newEmployees" class="control-select">
+                <option value="">-- Unassigned --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="newDashboardCount">Poles Count (Dashboard)</label>
+              <input type="number" id="newDashboardCount" class="control-input" min="0" placeholder="0" />
+            </div>
+            <div class="form-group">
+              <label for="newFinalCount">Poles Count (Final)</label>
+              <input type="number" id="newFinalCount" class="control-input" min="0" placeholder="0" />
+            </div>
+            <div class="form-group full">
+              <label for="newReason">Reason / Remarks</label>
+              <input type="text" id="newReason" class="control-input"
+                placeholder="e.g. Pole survey verified / Hold reason" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tool-btn" data-close-modal="addDtrModal">Cancel</button>
+          <button type="submit" class="tool-btn teal" id="btnSubmitNewDtr">Save DTR Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit DTR Details Modal (Team Leader) -->
+  <div class="modal-backdrop" id="editDtrModal">
+    <div class="modal-dialog" style="max-width: 640px;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="background:#eff6ff;color:#2563eb;width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;"><i class="fa-solid fa-pen-to-square"></i></div>
+          <div>
+            <h3 style="margin: 0; font-size: 16px;">Edit DTR Details &amp; Assignment</h3>
+            <span style="font-size: 11px; color: #cbd5e1;" id="editDtrSubTitle">Google Sheet Row # &bull; Sheet1</span>
+          </div>
+        </div>
+        <button class="modal-close" data-close-modal="editDtrModal">&times;</button>
+      </div>
+      <form id="editDtrForm">
+        <input type="hidden" id="editRowId" />
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="editSno">SNO / Serial Number</label>
+              <input type="text" id="editSno" class="control-input" placeholder="e.g. 1" />
+            </div>
+            <div class="form-group">
+              <label for="editDtrCode">DTR Code *</label>
+              <input type="text" id="editDtrCode" class="control-input" required placeholder="e.g. 459156" />
+            </div>
+            <div class="form-group">
+              <label for="editSection">Section *</label>
+              <input type="text" id="editSection" class="control-input" list="sectionsDatalist" required placeholder="e.g. Ayoor_LT_Section" />
+            </div>
+            <div class="form-group">
+              <label for="editDtrName">DTR Name *</label>
+              <input type="text" id="editDtrName" class="control-input" required placeholder="Enter DTR Name" style="font-weight: 600;" />
+            </div>
+            <div class="form-group">
+              <label for="editAllotedDate">Allotted Date *</label>
+              <input type="date" id="editAllotedDate" class="control-input" required />
+            </div>
+            <div class="form-group">
+              <label for="editFinishedDate">Finished Date</label>
+              <input type="date" id="editFinishedDate" class="control-input" />
+            </div>
+            <div class="form-group">
+              <label for="editWork">Work Stream *</label>
+              <select id="editWork" class="control-select">
+                <option value="LT NETWORK">LT NETWORK</option>
+                <option value="HT NETWORK">HT NETWORK</option>
+                <option value="MIGRATION">MIGRATION</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editStatus">Status *</label>
+              <select id="editStatus" class="control-select">
+                <option value="COMPLETED">COMPLETED</option>
+                <option value="PROGRESS">PROGRESS</option>
+                <option value="HOLD">HOLD</option>
+                <option value="REJECTED">REJECTED</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label for="editEmployees">Assigned QC Employee</label>
+              <select id="editEmployees" class="control-select">
+                <option value="">-- Unassigned --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editDashboardCount">Poles Count (Dashboard)</label>
+              <input type="number" id="editDashboardCount" class="control-input" min="0" placeholder="0" />
+            </div>
+            <div class="form-group">
+              <label for="editFinalCount">Poles Count (Final)</label>
+              <input type="number" id="editFinalCount" class="control-input" min="0" placeholder="0" />
+            </div>
+            <div class="form-group full">
+              <label for="editReason">Reason / Remarks</label>
+              <input type="text" id="editReason" class="control-input" placeholder="e.g. Field work / QA remarks" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+          <button type="button" class="tool-btn danger-outline" id="btnDeleteDtr" title="Delete DTR Record">
+            <i class="fa-solid fa-trash"></i> Delete DTR
+          </button>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="tool-btn" data-close-modal="editDtrModal">Cancel</button>
+            <button type="submit" class="tool-btn teal" id="btnSaveEditedDtr">
+              <i class="fa-solid fa-cloud-arrow-up"></i> Save DTR Details
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- QC Employee Update Modal (Strictly Final Date & Final Pole Count Only) -->
+  <div class="modal-backdrop" id="qcUpdateModal">
+    <div class="modal-dialog" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-clipboard-check"></i> Update QC Final Date, Pole Count &amp; Reason</h3>
+        <button class="modal-close" data-close-modal="qcUpdateModal">&times;</button>
+      </div>
+      <form id="qcUpdateForm">
+        <input type="hidden" id="qcModalRowId" />
+        <div class="modal-body">
+          <div class="qc-readonly-box" id="qcModalReadonlyInfo"></div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="qcModalFinishedDate">Final Date (Finished Date) *</label>
+              <input type="date" id="qcModalFinishedDate" class="control-input" required />
+            </div>
+            <div class="form-group">
+              <label for="qcModalFinalCount">Count of Poles (Final) *</label>
+              <input type="number" id="qcModalFinalCount" class="control-input" min="0" required />
+            </div>
+            <div class="form-group full">
+              <label for="qcModalReason">Reason / Remarks</label>
+              <input type="text" id="qcModalReason" class="control-input" placeholder="Enter QC reason or remarks" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tool-btn" data-close-modal="qcUpdateModal">Cancel</button>
+          <button type="submit" class="tool-btn teal" id="btnSaveQcModal">
+            <i class="fa-solid fa-check"></i> Save QC Update
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Change Own Password Modal (All Roles -> Updates SQLite DB) -->
+  <div class="modal-backdrop" id="changePwdModal">
+    <div class="modal-dialog" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-key"></i> Change Account Password</h3>
+        <button class="modal-close" data-close-modal="changePwdModal">&times;</button>
+      </div>
+      <form id="changePwdForm">
+        <div class="modal-body">
+          <div class="admin-cred-notice">
+            <i class="fa-solid fa-database"></i> Signed in as <strong id="currentUserPwdNameDisplay">User</strong> (<span id="currentUserPwdEmailDisplay"></span>). Updating your password writes immediately to the user database.
+          </div>
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label for="curPwd">Current Password <span style="color:#ef4444;">*</span></label>
+            <input type="password" id="curPwd" class="control-input" placeholder="Enter current password" required />
+          </div>
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label for="newPwd">New Password <span style="color:#ef4444;">*</span></label>
+            <input type="password" id="newPwd" class="control-input" placeholder="Minimum 4 characters" minlength="4" required />
+          </div>
+          <div class="form-group">
+            <label for="confirmPwd">Confirm New Password <span style="color:#ef4444;">*</span></label>
+            <input type="password" id="confirmPwd" class="control-input" placeholder="Re-enter new password" minlength="4" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tool-btn" data-close-modal="changePwdModal">Cancel</button>
+          <button type="submit" class="tool-btn teal" id="btnSubmitChangePwd"><i class="fa-solid fa-floppy-disk"></i> Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin: Add New User Modal -->
+  <div class="modal-backdrop" id="adminAddUserModal">
+    <div class="modal-dialog" style="max-width: 460px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-user-plus"></i> Add User to Database</h3>
+        <button class="modal-close" data-close-modal="adminAddUserModal">&times;</button>
+      </div>
+      <form id="adminAddUserForm">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group full">
+              <label for="addUserFullName">Full Name *</label>
+              <input type="text" id="addUserFullName" class="control-input" required placeholder="e.g. Ravi Kumar" />
+            </div>
+            <div class="form-group full">
+              <label for="addUserEmail">Email *</label>
+              <input type="email" id="addUserEmail" class="control-input" required placeholder="e.g. ravi@neogeoinfo.com" />
+            </div>
+            <div class="form-group">
+              <label for="addUserUsername">Username</label>
+              <input type="text" id="addUserUsername" class="control-input" placeholder="Auto from email if blank" />
+            </div>
+            <div class="form-group">
+              <label for="addUserRole">Role *</label>
+              <select id="addUserRole" class="control-select">
+                <option value="qc_employee">QC Employee</option>
+                <option value="team_leader">Team Leader</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label for="addUserPassword">Initial Password *</label>
+              <input type="password" id="addUserPassword" class="control-input" minlength="4" required placeholder="Minimum 4 characters" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tool-btn" data-close-modal="adminAddUserModal">Cancel</button>
+          <button type="submit" class="tool-btn teal">Create User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin: Reset User Password Modal -->
+  <div class="modal-backdrop" id="adminResetPwdModal">
+    <div class="modal-dialog" style="max-width: 420px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-lock"></i> Reset User Password</h3>
+        <button class="modal-close" data-close-modal="adminResetPwdModal">&times;</button>
+      </div>
+      <form id="adminResetPwdForm">
+        <input type="hidden" id="resetPwdUserId" />
+        <div class="modal-body">
+          <p style="font-size: 12.5px; margin-bottom: 12px;">
+            Resetting password for: <strong id="resetPwdUserLabel"></strong>
+          </p>
+          <div class="form-group">
+            <label for="adminNewUserPwd">New Password *</label>
+            <input type="password" id="adminNewUserPwd" class="control-input" minlength="4" required placeholder="Enter new password" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tool-btn" data-close-modal="adminResetPwdModal">Cancel</button>
+          <button type="submit" class="tool-btn teal">Save New Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Bundled Network Data Model (LT & HT Network) + Main Application -->
+  <script src="assets/network-data-model.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
