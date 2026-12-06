@@ -2,9 +2,17 @@ const { CloudUserStore, verifyToken } = require('./cloud-store');
 
 let cachedCloud = null;
 
+function isServerlessEnv() {
+  return Boolean(
+    process.env.VERCEL ||
+    process.env.NETLIFY ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME
+  );
+}
+
 function shouldUseCloudStore() {
   if (process.env.USE_CLOUD_USER_DB === 'true') return true;
-  if (process.env.VERCEL && process.env.GOOGLE_APPS_SCRIPT_URL && process.env.APPS_SCRIPT_SECRET) return true;
+  if (isServerlessEnv() && process.env.GOOGLE_APPS_SCRIPT_URL && process.env.APPS_SCRIPT_SECRET) return true;
   return false;
 }
 
@@ -18,7 +26,7 @@ function canUseSqlite() {
 }
 
 function getStoreAdapter() {
-  if (shouldUseCloudStore() || (process.env.VERCEL && !canUseSqlite())) {
+  if (shouldUseCloudStore() || (isServerlessEnv() && !canUseSqlite())) {
     if (!cachedCloud) cachedCloud = new CloudUserStore();
     return cachedCloud;
   }

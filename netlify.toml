@@ -1,13 +1,16 @@
 [build]
-  publish = "."
+  command = "node scripts/build-public.js"
+  publish = "public"
   functions = "netlify/functions"
 
 [build.environment]
-  SECRETS_SCAN_OMIT_KEYS = "GOOGLE_SHEET_ID,GOOGLE_SHEET_NAME,GOOGLE_SHEET_GID,GOOGLE_SHEET_URL,GOOGLE_APPS_SCRIPT_URL,ADMIN_PASSWORD,DEFAULT_TL_PASSWORD,DEFAULT_QC_PASSWORD"
-  SECRETS_SCAN_OMIT_PATHS = ".env.example,assets/network-data-model.js,google-apps-script/Code.gs,data/employees-seed.json"
+  SECRETS_SCAN_OMIT_KEYS = "GOOGLE_SHEET_ID,GOOGLE_SHEET_NAME,GOOGLE_SHEET_GID,GOOGLE_SHEET_URL,GOOGLE_APPS_SCRIPT_URL,ADMIN_USERNAME,ADMIN_PASSWORD,USER_USERNAME,USER_PASSWORD,DEFAULT_TL_PASSWORD,DEFAULT_QC_PASSWORD"
+  SECRETS_SCAN_OMIT_PATHS = ".env.example,assets/network-data-model.js,public/assets/network-data-model.js,google-apps-script/Code.gs"
 
 [functions]
   node_bundler = "esbuild"
+  external_node_modules = ["node:sqlite"]
+  included_files = ["db/**", "lib/**"]
 
 [[redirects]]
   from = "/api/auth-login"
