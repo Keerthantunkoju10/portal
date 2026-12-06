@@ -98,6 +98,9 @@ class CloudUserStore {
       throw new Error(`Apps Script returned non-JSON response (HTTP ${res.status}).`);
     }
     if (!json.ok) {
+      if (json.error === 'Unknown action') {
+        throw new Error('Google Apps Script is running an older Code.gs. Please paste the updated google-apps-script/Code.gs, redeploy a new Web App version, set API_SECRET in Script Properties, and run npm run sync-cloud.');
+      }
       throw new Error(json.error || 'Apps Script user store error.');
     }
     return json;

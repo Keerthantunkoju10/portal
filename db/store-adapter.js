@@ -6,7 +6,9 @@ function isServerlessEnv() {
   return Boolean(
     process.env.VERCEL ||
     process.env.NETLIFY ||
-    process.env.AWS_LAMBDA_FUNCTION_NAME
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.LAMBDA_TASK_ROOT ||
+    process.env.SITE_ID
   );
 }
 
