@@ -230,11 +230,66 @@ function applyQcUpdate(sheet, d) {
   return rowNum;
 }
 
+function verifyApiSecret(body) {
+  var expected = PropertiesService.getScriptProperties().getProperty('API_SECRET') || '';
+  if (!expected) return false;
+  var provided = body && body.secret ? String(body.secret) : '';
+  return provided === expected;
+}
+
+function readChunkedProp(props, prefix, fallback) {
+  var countStr = props.getProperty(prefix + '_COUNT');
+  var count = parseInt(countStr || '0', 10);
+  if (!count || count <= 0) return fallback;
+  var combined = '';
+  for (var i = 0; i < count; i++) {
+    combined += (props.getProperty(prefix + '_' + i) || '');
+  }
+  if (!combined) return fallback;
+  try {
+    return JSON.parse(combined);
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function saveChunkedProp(props, prefix, obj) {
+  var json = JSON.stringify(obj);
+  var chunkSize = 6000;
+  var oldCount = parseInt(props.getProperty(prefix + '_COUNT') || '0', 10);
+  var newCount = Math.ceil(json.length / chunkSize) || 1;
+  for (var i = 0; i < newCount; i++) {
+    props.setProperty(prefix + '_' + i, json.slice(i * chunkSize, (i + 1) * chunkSize));
+  }
+  props.setProperty(prefix + '_COUNT', String(newCount));
+  for (var j = newCount; j < oldCount; j++) {
+    props.deleteProperty(prefix + '_' + j);
+  }
+}
+
 function doPost(e) {
   var lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
     var body = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');
+    if (body.action === 'userStoreGet') {
+      if (!verifyApiSecret(body)) return jsonOut({ ok: false, error: 'Unauthorized: invalid API_SECRET' });
+      var props = PropertiesService.getScriptProperties();
+      return jsonOut({
+        ok: true,
+        users: readChunkedProp(props, 'USERS_DB', []),
+        logs: readChunkedProp(props, 'AUDIT_LOGS', []),
+        passwordAudit: readChunkedProp(props, 'PWD_AUDIT', [])
+      });
+    }
+    if (body.action === 'userStoreSave') {
+      if (!verifyApiSecret(body)) return jsonOut({ ok: false, error: 'Unauthorized: invalid API_SECRET' });
+      var props = PropertiesService.getScriptProperties();
+      if (Array.isArray(body.users)) saveChunkedProp(props, 'USERS_DB', body.users);
+      if (Array.isArray(body.logs)) saveChunkedProp(props, 'AUDIT_LOGS', body.logs.slice(0, 150));
+      if (Array.isArray(body.passwordAudit)) saveChunkedProp(props, 'PWD_AUDIT', body.passwordAudit.slice(0, 80));
+      return jsonOut({ ok: true, count: Array.isArray(body.users) ? body.users.length : undefined });
+    }
     var sheet = getTargetSheet();
     if (body.action === 'ping') return jsonOut({ ok: true, connected: true, sheetName: sheet.getName() });
     if (body.action === 'qcUpdateRow') {
@@ -678,7 +733,10 @@ function doPost(e) {
 
     try {
       const qs = state.scriptUrl ? `?scriptUrl=${encodeURIComponent(state.scriptUrl)}` : '';
-      const res = await fetch(`${CONFIG.apiSheetEndpoint}${qs}`, { cache: 'no-store' });
+      const res = await fetch(`${CONFIG.apiSheetEndpoint}${qs}`, {
+        headers: authHeaders(),
+        cache: 'no-store'
+      });
       const contentType = res.headers.get('content-type') || '';
       if (res.ok && contentType.includes('application/json')) {
         const data = await res.json();

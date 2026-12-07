@@ -14,21 +14,12 @@ function isServerlessEnv() {
 
 function shouldUseCloudStore() {
   if (process.env.USE_CLOUD_USER_DB === 'true') return true;
-  if (isServerlessEnv() && process.env.GOOGLE_APPS_SCRIPT_URL && process.env.APPS_SCRIPT_SECRET) return true;
+  if (isServerlessEnv()) return true;
   return false;
 }
 
-function canUseSqlite() {
-  try {
-    const sqlite = require('node:sqlite');
-    return Boolean(sqlite && sqlite.DatabaseSync);
-  } catch {
-    return false;
-  }
-}
-
 function getStoreAdapter() {
-  if (shouldUseCloudStore() || (isServerlessEnv() && !canUseSqlite())) {
+  if (shouldUseCloudStore()) {
     if (!cachedCloud) cachedCloud = new CloudUserStore();
     return cachedCloud;
   }
@@ -38,5 +29,7 @@ function getStoreAdapter() {
 
 module.exports = {
   getStoreAdapter,
-  verifyToken
+  verifyToken,
+  isServerlessEnv,
+  shouldUseCloudStore
 };

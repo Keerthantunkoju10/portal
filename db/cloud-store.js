@@ -72,6 +72,7 @@ function sanitizeUser(row) {
 
 class CloudUserStore {
   constructor() {
+    this.isCloud = true;
     this.scriptUrl = (process.env.GOOGLE_APPS_SCRIPT_URL || '').trim();
     this.secret = (process.env.APPS_SCRIPT_SECRET || '').trim();
   }
@@ -166,6 +167,12 @@ class CloudUserStore {
 
   async authenticate(identifier, password, expectedRole = null) {
     const state = await this.loadState();
+    if (!state.users || state.users.length === 0) {
+      return {
+        ok: false,
+        error: 'Cloud User Database is empty. Run "npm run sync-cloud" locally to push database users to Google Apps Script.'
+      };
+    }
     const user = this.findUserInList(state.users, identifier);
     if (!user) return { ok: false, error: 'Invalid credentials. User not found.' };
     if (!user.is_active) return { ok: false, error: 'This account has been deactivated by an Administrator.' };

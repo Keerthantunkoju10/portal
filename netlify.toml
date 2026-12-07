@@ -4,7 +4,8 @@
   functions = "netlify/functions"
 
 [build.environment]
-  SECRETS_SCAN_OMIT_KEYS = "GOOGLE_SHEET_ID,GOOGLE_SHEET_NAME,GOOGLE_SHEET_GID,GOOGLE_SHEET_URL,GOOGLE_APPS_SCRIPT_URL,ADMIN_USERNAME,ADMIN_PASSWORD,USER_USERNAME,USER_PASSWORD,DEFAULT_TL_PASSWORD,DEFAULT_QC_PASSWORD"
+  NODE_VERSION = "22"
+  SECRETS_SCAN_OMIT_KEYS = "GOOGLE_SHEET_ID,GOOGLE_SHEET_NAME,GOOGLE_SHEET_GID,GOOGLE_SHEET_URL"
   SECRETS_SCAN_OMIT_PATHS = ".env.example,assets/network-data-model.js,public/assets/network-data-model.js,google-apps-script/Code.gs"
 
 [functions]
@@ -33,3 +34,9 @@
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "SAMEORIGIN"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store, max-age=0"
